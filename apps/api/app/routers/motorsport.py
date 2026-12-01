@@ -46,11 +46,29 @@ class MotorsportPlanBody(BaseModel):
     vehicle_info: dict[str, Any] | None = None
     race_title: str | None = None
     enable_slowmo: bool = True
+    speed_ramp_overrides: dict[str, Any] | None = None
+    enable_vehicle_tracking: bool = True
+
+
+class SpeedRampConfigBody(BaseModel):
+    enabled: bool = True
+    high_fps_threshold: float = 48.0
+    mid_fps_threshold: float = 30.0
+    high_fps_speed: float = 0.4
+    mid_fps_speed: float = 0.75
+    low_fps_speed: float | None = None
+    max_ramps: int = 5
 
 
 @router.get("/motorsport/status")
 def motorsport_status() -> dict:
     return motorsport.mode_status()
+
+
+@router.post("/motorsport/speed-ramps/configure")
+def configure_speed_ramps(body: SpeedRampConfigBody) -> dict:
+    cfg = motorsport.configure_speed_ramps(**body.model_dump())
+    return {"config": cfg.model_dump(), "frame_rate_aware": True}
 
 
 @router.get("/motorsport/camera-tags")
@@ -88,6 +106,8 @@ def plan_motorsport(project_id: str, body: MotorsportPlanBody) -> dict:
             vehicle_info=body.vehicle_info,
             race_title=body.race_title,
             enable_slowmo=body.enable_slowmo,
+            speed_ramp_overrides=body.speed_ramp_overrides,
+            enable_vehicle_tracking=body.enable_vehicle_tracking,
         )
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=400, detail=str(exc)) from exc

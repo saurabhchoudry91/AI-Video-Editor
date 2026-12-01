@@ -44,6 +44,9 @@ export function MotorsportPage() {
   const [telemetry, setTelemetry] = useState<Array<Record<string, unknown>>>([]);
   const [status, setStatus] = useState<Record<string, unknown> | null>(null);
   const [overlayNote, setOverlayNote] = useState<string | null>(null);
+  const [telemetryMissing, setTelemetryMissing] = useState(false);
+  const [enableSlowmo, setEnableSlowmo] = useState(true);
+  const [highFpsSpeed, setHighFpsSpeed] = useState("0.4");
   const [log, setLog] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -69,10 +72,12 @@ export function MotorsportPage() {
     void listCameraAngles(projectId).then(setAngles);
     void listTelemetry(projectId).then(setTelemetry);
     void planTelemetryOverlays(projectId, {}).then((o) => {
+      const missing = Boolean(o.missing_telemetry);
+      setTelemetryMissing(missing);
       setOverlayNote(
-        o.missing_telemetry
-          ? String(o.note)
-          : `Overlays ready: ${JSON.stringify(o.overlays)}`,
+        missing
+          ? `Telemetry unavailable — ${String(o.note)}. Speed/RPM/lap/map overlays will not be fabricated.`
+          : `Overlays ready (user data only): ${JSON.stringify(o.overlays)}`,
       );
     });
   }, [projectId]);
@@ -127,6 +132,7 @@ export function MotorsportPage() {
     if (!projectId || !selected.length) return;
     setBusy(true);
     try {
+      const highSpeed = Number(highFpsSpeed);
       const result = await planMotorsport(projectId, {
         asset_ids: selected,
         preset_id: presetId,
@@ -136,7 +142,11 @@ export function MotorsportPage() {
           ...(vehicleModel ? { model: vehicleModel } : {}),
         },
         telemetry_id: telemetry[0] ? String(telemetry[0].id) : undefined,
-        enable_slowmo: true,
+        enable_slowmo: enableSlowmo,
+        speed_ramp_overrides: Number.isFinite(highSpeed)
+          ? { high_fps_speed: highSpeed }
+          : undefined,
+        enable_vehicle_tracking: true,
       });
       setLog(JSON.stringify(result.plan ?? result, null, 2));
       await listMotorsportSessions(projectId);
@@ -254,10 +264,40 @@ export function MotorsportPage() {
         ))}
       </ul>
 
+      <h3 style={{ marginTop: "1rem" }}>Speed ramps</h3>
+      <p className="muted">
+        Frame-rate-aware slow-mo (≥48 fps) and gentle ramps (≥30 fps). Configurable per plan.
+      </p>
+      <div className="form-stack">
+        <label style={{ display: "flex", gap: "0.5rem" }}>
+          <input
+            type="checkbox"
+            checked={enableSlowmo}
+            onChange={(e) => setEnableSlowmo(e.target.checked)}
+          />
+          Enable frame-rate-aware slow-mo / speed ramps
+        </label>
+        <label>
+          High-fps slow-mo speed (e.g. 0.35–0.5)
+          <input
+            value={highFpsSpeed}
+            onChange={(e) => setHighFpsSpeed(e.target.value)}
+            disabled={!enableSlowmo}
+          />
+        </label>
+      </div>
+
       <h3 style={{ marginTop: "1rem" }}>Telemetry (user-supplied)</h3>
       <p className="muted">
-        CSV/JSON with time/speed/rpm/lap/lat/lon. Missing overlays stay unavailable.
+        CSV/JSON with time/speed/rpm/lap/lat/lon. Missing overlays stay unavailable —
+        numbers are never invented.
       </p>
+      {telemetryMissing ? (
+        <div className="stub-note" role="status">
+          Telemetry unavailable — lap timer, speed, RPM, and track map overlays disabled until
+          you import attested CSV/JSON.
+        </div>
+      ) : null}
       {overlayNote ? <pre className="log-block">{overlayNote}</pre> : null}
       <div className="form-stack">
         <label>

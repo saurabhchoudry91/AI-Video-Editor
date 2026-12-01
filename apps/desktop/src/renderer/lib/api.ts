@@ -733,9 +733,26 @@ export async function planMotorsport(
     vehicle_info?: Record<string, string>;
     race_title?: string;
     enable_slowmo?: boolean;
+    speed_ramp_overrides?: Record<string, number | boolean | null>;
+    enable_vehicle_tracking?: boolean;
   },
 ): Promise<Record<string, unknown>> {
   return fetchJson(`/projects/${projectId}/motorsport/plan`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function configureSpeedRamps(body: {
+  enabled?: boolean;
+  high_fps_threshold?: number;
+  mid_fps_threshold?: number;
+  high_fps_speed?: number;
+  mid_fps_speed?: number;
+  low_fps_speed?: number | null;
+  max_ramps?: number;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/motorsport/speed-ramps/configure", {
     method: "POST",
     body: JSON.stringify(body),
   });
