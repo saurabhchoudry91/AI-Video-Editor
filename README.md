@@ -2,7 +2,7 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 2 status:** media pipeline — import, FFprobe metadata, proxies, scene detect, Faster-Whisper transcription, real MP4 export, wired UI pages. Phase 1 shell preserved.
+**Phase 3 status:** Auto Edit — silence-aware cuts (speech-protected), captions, colour presets, loudness/ducking hooks, transitions, rendered MP4. Phases 1–2 preserved.
 
 > Product target is Windows 10/11. Developed on Linux cloud agents today; Windows packaging is Phase 8.
 

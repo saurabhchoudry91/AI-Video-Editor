@@ -75,7 +75,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Auto Edit",
     group: "Edit",
     description: "One-click rough cut from style and instructions.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "ai-director",
@@ -99,7 +99,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Captions",
     group: "Polish",
     description: "Burned-in and sidecar caption styling.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "audio",
@@ -107,7 +107,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Audio",
     group: "Polish",
     description: "Mix, ducking, music sync, and loudness.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "color",
@@ -115,7 +115,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Color",
     group: "Polish",
     description: "Colour correction and look presets.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "transitions",
@@ -123,7 +123,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Transitions",
     group: "Polish",
     description: "Cuts, dissolves, and motion transitions.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "motion-graphics",

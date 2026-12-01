@@ -203,3 +203,119 @@ export async function transcriptionStatus(): Promise<{
 export async function getJob(jobId: string): Promise<{ job: Job }> {
   return fetchJson(`/jobs/${jobId}`);
 }
+
+export interface EditDecision {
+  id: string;
+  project_id: string;
+  asset_id: string;
+  status: string;
+  transition: string;
+  colour_preset: string;
+  edl_json: string;
+  flags_json: string | null;
+}
+
+export async function createAutoEdit(
+  projectId: string,
+  body: {
+    asset_id: string;
+    transition?: string;
+    colour_preset?: string;
+    burn_captions?: boolean;
+    soft_captions?: boolean;
+    music_asset_id?: string | null;
+    sync?: boolean;
+  },
+): Promise<{
+  decision: EditDecision;
+  edl: { segments: Array<{ start_ms: number; end_ms: number }> };
+  flags: Array<{ type: string; message?: string }>;
+}> {
+  return fetchJson(`/projects/${projectId}/auto-edit`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listEditDecisions(
+  projectId: string,
+): Promise<EditDecision[]> {
+  const data = await fetchJson<{ decisions: EditDecision[] }>(
+    `/projects/${projectId}/edit-decisions`,
+  );
+  return data.decisions;
+}
+
+export async function renderEditDecision(
+  decisionId: string,
+  sync = true,
+): Promise<{
+  export: ExportRecord;
+  probe: { duration_ms: number | null };
+  grade: { id: string };
+}> {
+  return fetchJson(
+    `/edit-decisions/${decisionId}/render?sync=${sync ? "true" : "false"}`,
+    { method: "POST" },
+  );
+}
+
+export async function buildCaptions(
+  assetId: string,
+  language = "en",
+): Promise<{ preview: string; font_note: string; caption: { path: string } }> {
+  return fetchJson(`/assets/${assetId}/captions`, {
+    method: "POST",
+    body: JSON.stringify({ language }),
+  });
+}
+
+export async function listCaptions(
+  assetId: string,
+): Promise<Array<{ id: string; path: string; language: string }>> {
+  const data = await fetchJson<{
+    captions: Array<{ id: string; path: string; language: string }>;
+  }>(`/assets/${assetId}/captions`);
+  return data.captions;
+}
+
+export async function fetchColourPresets(): Promise<
+  Array<{
+    id: string;
+    label: string;
+    brightness: number;
+    contrast: number;
+    saturation: number;
+    temperature: number;
+  }>
+> {
+  const data = await fetchJson<{
+    presets: Array<{
+      id: string;
+      label: string;
+      brightness: number;
+      contrast: number;
+      saturation: number;
+      temperature: number;
+    }>;
+  }>("/colour/presets");
+  return data.presets;
+}
+
+export async function previewColour(body: {
+  preset: string;
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  temperature: number;
+}): Promise<Record<string, unknown>> {
+  const data = await fetchJson<{ grade: Record<string, unknown> }>(
+    "/colour/preview",
+    { method: "POST", body: JSON.stringify(body) },
+  );
+  return data.grade;
+}
+
+export async function fetchAudioTargets(): Promise<Record<string, unknown>> {
+  return fetchJson("/audio/targets");
+}

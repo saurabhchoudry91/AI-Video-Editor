@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -126,6 +126,45 @@ _MIGRATIONS: dict[int, str] = {
     CREATE INDEX IF NOT EXISTS idx_transcripts_asset ON transcripts(asset_id);
     CREATE INDEX IF NOT EXISTS idx_exports_project ON exports(project_id);
     CREATE INDEX IF NOT EXISTS idx_job_logs_job ON job_logs(job_id);
+    """,
+    3: """
+    CREATE TABLE IF NOT EXISTS edit_decisions (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'draft',
+        transition TEXT NOT NULL DEFAULT 'cut',
+        colour_preset TEXT NOT NULL DEFAULT 'natural',
+        burn_captions INTEGER NOT NULL DEFAULT 0,
+        soft_captions INTEGER NOT NULL DEFAULT 1,
+        target_lufs REAL NOT NULL DEFAULT -14.0,
+        target_tp REAL NOT NULL DEFAULT -1.0,
+        edl_json TEXT NOT NULL,
+        flags_json TEXT,
+        caption_path TEXT,
+        music_asset_id TEXT,
+        ducking_db REAL NOT NULL DEFAULT -10.0,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (asset_id) REFERENCES assets(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS caption_tracks (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'en',
+        format TEXT NOT NULL DEFAULT 'srt',
+        path TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'transcript',
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (asset_id) REFERENCES assets(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_edit_decisions_project ON edit_decisions(project_id);
+    CREATE INDEX IF NOT EXISTS idx_caption_tracks_asset ON caption_tracks(asset_id);
     """,
 }
 

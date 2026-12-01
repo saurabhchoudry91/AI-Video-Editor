@@ -3,6 +3,10 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/AppShell";
 import { APP_PAGES } from "@/lib/pages";
 import { AnalysisPage } from "@/pages/AnalysisPage";
+import { AudioPage } from "@/pages/AudioPage";
+import { AutoEditPage } from "@/pages/AutoEditPage";
+import { CaptionsPage } from "@/pages/CaptionsPage";
+import { ColourPage } from "@/pages/ColourPage";
 import { ExportPage } from "@/pages/ExportPage";
 import { HomePage } from "@/pages/HomePage";
 import { ImportPage } from "@/pages/ImportPage";
@@ -11,6 +15,7 @@ import { NewProjectPage } from "@/pages/NewProjectPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StubPage } from "@/pages/StubPage";
 import { TranscriptionPage } from "@/pages/TranscriptionPage";
+import { TransitionsPage } from "@/pages/TransitionsPage";
 
 const SHELL_ROUTES: Record<string, ReactElement> = {
   "/": <HomePage />,
@@ -21,6 +26,11 @@ const SHELL_ROUTES: Record<string, ReactElement> = {
   "/analysis": <AnalysisPage />,
   "/transcription": <TranscriptionPage />,
   "/export": <ExportPage />,
+  "/auto-edit": <AutoEditPage />,
+  "/captions": <CaptionsPage />,
+  "/color": <ColourPage />,
+  "/audio": <AudioPage />,
+  "/transitions": <TransitionsPage />,
 };
 
 export function App() {

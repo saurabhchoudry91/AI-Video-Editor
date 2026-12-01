@@ -7,8 +7,10 @@ import threading
 from typing import Any, Callable
 
 from app.db.repository import StudioRepo
+from app.services import auto_edit as auto_edit_svc
 from app.services import export as export_svc
 from app.services import proxy as proxy_svc
+from app.services import render as render_svc
 from app.services import scene_detect as scene_svc
 from app.services import transcription as tx_svc
 
@@ -125,6 +127,24 @@ class JobRunner:
                 asset_ids=payload.get("asset_ids"),
                 trim_start_ms=payload.get("trim_start_ms"),
                 trim_end_ms=payload.get("trim_end_ms"),
+                on_progress=on_progress,
+            )
+        if job_type == "auto_edit":
+            return auto_edit_svc.create_auto_edit(
+                self.repo,
+                project_id=project_id,
+                asset_id=asset_id,
+                transition=payload.get("transition") or "cut",
+                colour_preset=payload.get("colour_preset") or "natural",
+                burn_captions=bool(payload.get("burn_captions")),
+                soft_captions=bool(payload.get("soft_captions", True)),
+                music_asset_id=payload.get("music_asset_id"),
+                on_progress=on_progress,
+            )
+        if job_type == "render_edit":
+            return render_svc.render_edit_decision(
+                self.repo,
+                decision_id=payload.get("decision_id"),
                 on_progress=on_progress,
             )
         raise ValueError(f"Unknown job type: {job_type}")

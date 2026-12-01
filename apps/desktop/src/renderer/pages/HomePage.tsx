@@ -12,9 +12,8 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 2 media pipeline is live: import → FFprobe metadata → proxy /
-          scene detect / transcription jobs → real MP4 export. Auto Edit polish
-          arrives in Phase 3.
+          Phase 3 Auto Edit is live on top of the Phase 2 media pipeline: silence-aware
+          cuts, captions, colour presets, loudness targets, and real rendered MP4s.
         </p>
         <ul className="list-plain">
           <li>
@@ -32,28 +31,27 @@ export function HomePage() {
       </div>
       <div className="grid-2" style={{ marginTop: "1rem" }}>
         <div className="panel">
-          <h2>Phase 2 workflow</h2>
-          <p className="muted">Create a project, import media, then export an MP4.</p>
+          <h2>Phase 3 workflow</h2>
+          <p className="muted">Import → Auto Edit → Captions/Colour → Render MP4.</p>
           <div className="btn-row" style={{ marginTop: "0.85rem" }}>
-            <Link to="/projects/new" className="btn primary">
-              New project
+            <Link to="/auto-edit" className="btn primary">
+              Auto Edit
+            </Link>
+            <Link to="/captions" className="btn">
+              Captions
+            </Link>
+            <Link to="/color" className="btn">
+              Colour
             </Link>
             <Link to="/import" className="btn">
               Import
-            </Link>
-            <Link to="/media" className="btn">
-              Media Library
-            </Link>
-            <Link to="/export" className="btn">
-              Export
             </Link>
           </div>
         </div>
         <div className="panel">
           <h2>Coming next</h2>
           <p className="muted">
-            Phase 3: Auto Edit basics, captions, transitions, audio mix, and
-            colour correction on top of this pipeline.
+            Phase 4: AI Director, EDL JSON presets, and natural-language edit chat.
           </p>
         </div>
       </div>

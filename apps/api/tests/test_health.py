@@ -12,7 +12,7 @@ def test_health_ok(client: TestClient):
     assert body["status"] == "ok"
     assert body["service"] == "ai-video-studio-pro-api"
     assert "version" in body
-    assert body["schema_version"] == 2
+    assert body["schema_version"] == 3
 
 
 def test_hardware_shape(client: TestClient):
@@ -32,4 +32,4 @@ def test_root(client: TestClient):
     res = client.get("/")
     assert res.status_code == 200
     assert res.json()["name"] == "AI Video Studio Pro API"
-    assert res.json()["schema_version"] == 2
+    assert res.json()["schema_version"] == 3

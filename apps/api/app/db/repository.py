@@ -353,3 +353,116 @@ class StudioRepo:
             )
             conn.commit()
         return self.get_export(export_id)
+
+    # --- edit decisions / captions (Phase 3) ---
+    def upsert_edit_decision(self, data: dict[str, Any]) -> dict[str, Any]:
+        eid = data["id"]
+        cols = [
+            "id",
+            "project_id",
+            "asset_id",
+            "created_at",
+            "updated_at",
+            "status",
+            "transition",
+            "colour_preset",
+            "burn_captions",
+            "soft_captions",
+            "target_lufs",
+            "target_tp",
+            "edl_json",
+            "flags_json",
+            "caption_path",
+            "music_asset_id",
+            "ducking_db",
+        ]
+        # Replace prior ready decisions for same asset (keep history optional later)
+        with self.connect() as conn:
+            conn.execute(
+                "DELETE FROM edit_decisions WHERE asset_id = ? AND status IN ('draft','ready')",
+                (data["asset_id"],),
+            )
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO edit_decisions({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_edit_decision(eid)  # type: ignore[return-value]
+
+    def get_edit_decision(self, decision_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM edit_decisions WHERE id = ?", (decision_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_edit_decisions(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM edit_decisions WHERE project_id = ? ORDER BY created_at DESC",
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def latest_edit_decision(self, asset_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                """
+                SELECT * FROM edit_decisions
+                WHERE asset_id = ?
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (asset_id,),
+            ).fetchone()
+        return row_to_dict(row)
+
+    def update_edit_decision(
+        self, decision_id: str, **fields: Any
+    ) -> dict[str, Any] | None:
+        fields = {**fields, "updated_at": utc_now()}
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE edit_decisions SET {cols} WHERE id = ?",
+                [*fields.values(), decision_id],
+            )
+            conn.commit()
+        return self.get_edit_decision(decision_id)
+
+    def insert_caption_track(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "asset_id",
+            "language",
+            "format",
+            "path",
+            "source",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            conn.execute(
+                "DELETE FROM caption_tracks WHERE asset_id = ? AND language = ?",
+                (data["asset_id"], data.get("language") or "en"),
+            )
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO caption_tracks({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM caption_tracks WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_caption_tracks(self, asset_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM caption_tracks WHERE asset_id = ? ORDER BY created_at DESC",
+                (asset_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
