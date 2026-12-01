@@ -2,7 +2,7 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 6 status:** Timeline & B-roll — multitrack editor with undo/redo, reference style profiles, project-only B-roll recommendations, subject tracking hooks. Phases 1–5 preserved.
+**Phase 7 status:** Motorsport / Automotive — camera-tagged highlights, multicam sync, frame-rate slow-mo, user-telemetry overlays only. Phases 1–6 preserved.
 
 > Product target is Windows 10/11. Developed on Linux cloud agents today; Windows packaging is Phase 8.
 

@@ -147,7 +147,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Multicam",
     group: "Advanced",
     description: "Sync and switch multicamera angles.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "motorsport",
@@ -155,7 +155,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Motorsport",
     group: "Advanced",
     description: "Motorsport-specific multicam and telemetry mode.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "preview",

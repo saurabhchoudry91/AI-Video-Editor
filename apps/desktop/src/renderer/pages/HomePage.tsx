@@ -12,9 +12,9 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 6 timeline &amp; B-roll is live: multitrack editor with undo/redo,
-          reference style profiles, project-only B-roll recommendations, and
-          subject tracking hooks — on top of Phases 1–5.
+          Phase 7 motorsport mode is live: camera-tagged highlights, multicam
+          sync heuristics, frame-rate slow-mo, and user-telemetry overlays only —
+          on top of Phases 1–6.
         </p>
         <ul className="list-plain">
           <li>
@@ -32,29 +32,30 @@ export function HomePage() {
       </div>
       <div className="grid-2" style={{ marginTop: "1rem" }}>
         <div className="panel">
-          <h2>Phase 6 workflow</h2>
+          <h2>Phase 7 workflow</h2>
           <p className="muted">
-            Reference profile → Timeline edit → B-roll recommend → tracking stubs.
+            Tag cameras → import telemetry → motorsport plan → multicam sync.
           </p>
           <div className="btn-row" style={{ marginTop: "0.85rem" }}>
-            <Link to="/timeline" className="btn primary">
+            <Link to="/motorsport" className="btn primary">
+              Motorsport
+            </Link>
+            <Link to="/multicam" className="btn">
+              Multicam
+            </Link>
+            <Link to="/timeline" className="btn">
               Timeline
             </Link>
-            <Link to="/analysis" className="btn">
-              Reference
-            </Link>
-            <Link to="/broll" className="btn">
-              B-Roll
-            </Link>
-            <Link to="/ai-director" className="btn">
-              AI Director
+            <Link to="/audio" className="btn">
+              Music
             </Link>
           </div>
         </div>
         <div className="panel">
           <h2>Coming next</h2>
           <p className="muted">
-            Phase 7+: Remotion enablement, live cloud providers, packaging.
+            Phase 8: Windows packaging / polish. Remotion enablement remains
+            optional.
           </p>
         </div>
       </div>

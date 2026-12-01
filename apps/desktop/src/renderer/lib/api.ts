@@ -669,3 +669,108 @@ export async function runTracking(
     body: JSON.stringify(body),
   });
 }
+
+/* --- Phase 7: motorsport / multicam / telemetry --- */
+
+export async function motorsportStatus(): Promise<Record<string, unknown>> {
+  return fetchJson("/motorsport/status");
+}
+
+export async function tagCameraAngle(
+  projectId: string,
+  body: { asset_id: string; tag: string },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/motorsport/tag-camera`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listCameraAngles(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ angles: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/motorsport/camera-angles`,
+  );
+  return data.angles;
+}
+
+export async function planMotorsport(
+  projectId: string,
+  body: {
+    asset_ids: string[];
+    preset_id?: string;
+    name?: string;
+    music_track_id?: string;
+    telemetry_id?: string;
+    vehicle_info?: Record<string, string>;
+    race_title?: string;
+    enable_slowmo?: boolean;
+  },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/motorsport/plan`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listMotorsportSessions(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ sessions: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/motorsport/sessions`,
+  );
+  return data.sessions;
+}
+
+export async function syncMulticam(
+  projectId: string,
+  body: { asset_ids: string[]; name?: string; prefer?: string },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/multicam/sync`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listMulticamGroups(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ groups: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/multicam`,
+  );
+  return data.groups;
+}
+
+export async function importTelemetry(
+  projectId: string,
+  body: { path: string; owner_attested: boolean; notes?: string },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/telemetry/import`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listTelemetry(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ sources: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/telemetry`,
+  );
+  return data.sources;
+}
+
+export async function planTelemetryOverlays(
+  projectId: string,
+  body: {
+    telemetry_id?: string;
+    vehicle_info?: Record<string, string>;
+    race_title?: string;
+  },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/telemetry/overlays`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}

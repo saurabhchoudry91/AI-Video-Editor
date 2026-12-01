@@ -1022,3 +1022,171 @@ class StudioRepo:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    # --- Phase 7: motorsport / telemetry / multicam ---
+    def insert_motorsport_session(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "name",
+            "mode",
+            "preset_id",
+            "vehicle_info_json",
+            "race_title",
+            "plan_json",
+            "created_at",
+            "updated_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO motorsport_sessions({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_motorsport_session(data["id"])  # type: ignore[return-value]
+
+    def get_motorsport_session(self, session_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM motorsport_sessions WHERE id = ?", (session_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_motorsport_sessions(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM motorsport_sessions
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_telemetry_source(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "path",
+            "format",
+            "fields_json",
+            "sample_count",
+            "owner_attested",
+            "notes",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO telemetry_sources({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_telemetry_source(data["id"])  # type: ignore[return-value]
+
+    def get_telemetry_source(self, source_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM telemetry_sources WHERE id = ?", (source_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_telemetry_sources(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM telemetry_sources
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_multicam_group(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "name",
+            "sync_method",
+            "sync_json",
+            "edl_json",
+            "created_at",
+            "updated_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO multicam_groups({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_multicam_group(data["id"])  # type: ignore[return-value]
+
+    def get_multicam_group(self, group_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM multicam_groups WHERE id = ?", (group_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_multicam_groups(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM multicam_groups
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_camera_angle(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "asset_id",
+            "tag",
+            "multicam_group_id",
+            "metadata_json",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO camera_angles({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM camera_angles WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def update_camera_angle(self, angle_id: str, **fields: Any) -> dict[str, Any] | None:
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE camera_angles SET {cols} WHERE id = ?",
+                [*fields.values(), angle_id],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM camera_angles WHERE id = ?", (angle_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_camera_angles(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM camera_angles
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+

@@ -1,7 +1,7 @@
 # DEVELOPMENT_STATUS — AI Video Studio Pro
 
-**Phase:** 6 — Timeline & B-roll (complete on branch)  
-**Branch:** `phase-6-timeline-broll`  
+**Phase:** 7 — Motorsport / Automotive (complete on branch)  
+**Branch:** `phase-7-motorsport`  
 **Updated:** 2026-12-01 (Asia/Calcutta)  
 **Host:** Linux cloud VM (not Windows)
 
@@ -10,35 +10,37 @@
 | Item | Result |
 |------|--------|
 | Sibling editorial worktree | Left intact |
-| MediaPipe | Package installable; pose runtime may need libEGL — OpenCV fallback automatic |
+| MediaPipe / OpenCV | Vehicle motion via OpenCV; MediaPipe remains available for subject tracking from Phase 6 |
 
-## Completed — Phases 1–5 (preserved)
+## Completed — Phases 1–6 (preserved)
 
-- Shell, media pipeline, Auto Edit, AI Director, graphics/music unchanged in behavior
+- Shell through timeline/B-roll/graphics/director unchanged in behavior
 
-## Completed — Phase 6
+## Completed — Phase 7
 
-- [x] Multitrack timeline engine (V1/V2/A1/A2): place/move/trim/transitions + SQLite undo/redo
-- [x] EDL sync to/from timeline state when clips exist
-- [x] Timeline Editor UI with real track board + playhead scrub; honest Linux playback limits
-- [x] Reference style profiles (owner-attested): shot duration, rhythm, transitions, palette, captions, aspect, audio balance — never copy logos/music
-- [x] B-roll recommend from project footage/stills by transcript keywords; licence/attribution; A-roll fallback; no stock downloads
-- [x] Subject tracking: MediaPipe when usable, OpenCV CSRT/KCF/HOG fallback; text-behind / punch-in stubs gated on confidence
-- [x] UI: Timeline, Reference (Analysis route), B-Roll pages wired
-- [x] Schema v6: timelines, style_profiles, broll_suggestions, tracking_runs
+- [x] Motorsport / automotive mode + presets (`motorsport_highlight`, `motorsport_cinematic`, `automotive_cinematic`)
+- [x] Camera tags: action / helmet / onboard / trackside / phone / DSLR / drone
+- [x] High-energy highlight selection + OpenCV vehicle motion heuristic
+- [x] Wind-noise reduction preference; preserve engine/exhaust over music
+- [x] Frame-rate-aware slow-mo / speed ramps; Phase 5 beat-sync reuse when music present
+- [x] Multicam sync heuristics (audio waveform / clap / timecode) + switch EDL
+- [x] Telemetry overlays from user CSV/JSON only (lap/speed/RPM/map) — never fabricated
+- [x] Configurable vehicle info + race title graphics when user provides facts
+- [x] UI: Motorsport + Multicam pages; honest missing-telemetry labels
+- [x] Schema v7: motorsport_sessions, telemetry_sources, multicam_groups, camera_angles
 
-## Pending (Phase 7+)
+## Pending (Phase 8+)
 
+- Windows packaging / installer
 - Remotion Node render enablement
-- Live Ollama/OpenAI strategy prompts
-- Realtime compositor / richer preview
-- Windows packaging (Phase 8)
+- Live cloud provider strategy prompts
+- Realtime compositor
 
 ## Known issues / limitations
 
-- Timeline preview is HTML5 source scrub, not a GPU multitrack compositor
-- MediaPipe PoseLandmarker may fail on headless VMs without libEGL — OpenCV used
-- Cloud providers remain consent-gated stubs
+- Multicam sync is heuristic — verify before final cut
+- Vehicle detection is motion-based, not make/model recognition
+- Telemetry overlays are planning metadata (not a full GPU HUD compositor yet)
 
 ## Tests
 
@@ -46,15 +48,15 @@
 ./scripts/test.sh
 ```
 
-Latest: **API 38 passed**, **desktop Vitest 3 passed**.
+Latest: **API 43 passed**, **desktop Vitest 3 passed**.
 
 ## Blockers
 
 1. Optional apt `python3.12-venv` — workaround `uv`
-2. Optional apt `libEGL` for MediaPipe GPU/GLES on headless — OpenCV fallback works without it
+2. Optional apt `libEGL` for MediaPipe GLES — OpenCV fallback works
 3. Windows host for packaging
 4. GitHub remote may be unset
 
-## Next (Phase 7+)
+## Next (Phase 8)
 
-Remotion enablement, deeper preview, provider integration, packaging.
+Windows packaging and release polish.

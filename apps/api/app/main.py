@@ -11,7 +11,18 @@ from app import __version__
 import app.config as config
 from app.db import SCHEMA_VERSION, bootstrap_db
 from app.deps import current_db_path
-from app.routers import director, edit, export, graphics, health, jobs, media, projects, timeline
+from app.routers import (
+    director,
+    edit,
+    export,
+    graphics,
+    health,
+    jobs,
+    media,
+    motorsport,
+    projects,
+    timeline,
+)
 
 
 @asynccontextmanager
@@ -55,6 +66,7 @@ app.include_router(edit.router)
 app.include_router(director.router)
 app.include_router(graphics.router)
 app.include_router(timeline.router)
+app.include_router(motorsport.router)
 
 
 @app.get("/")

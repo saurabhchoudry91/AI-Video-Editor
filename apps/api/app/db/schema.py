@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -369,6 +369,64 @@ _MIGRATIONS: dict[int, str] = {
     CREATE INDEX IF NOT EXISTS idx_style_profiles_project ON style_profiles(project_id);
     CREATE INDEX IF NOT EXISTS idx_broll_project ON broll_suggestions(project_id);
     CREATE INDEX IF NOT EXISTS idx_tracking_project ON tracking_runs(project_id);
+    """,
+    7: """
+    CREATE TABLE IF NOT EXISTS motorsport_sessions (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        mode TEXT NOT NULL DEFAULT 'motorsport',
+        preset_id TEXT,
+        vehicle_info_json TEXT,
+        race_title TEXT,
+        plan_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS telemetry_sources (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        path TEXT NOT NULL,
+        format TEXT NOT NULL,
+        fields_json TEXT NOT NULL,
+        sample_count INTEGER NOT NULL DEFAULT 0,
+        owner_attested INTEGER NOT NULL DEFAULT 0,
+        notes TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS multicam_groups (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        sync_method TEXT,
+        sync_json TEXT NOT NULL,
+        edl_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS camera_angles (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        tag TEXT NOT NULL,
+        multicam_group_id TEXT,
+        metadata_json TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (asset_id) REFERENCES assets(id),
+        FOREIGN KEY (multicam_group_id) REFERENCES multicam_groups(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_motorsport_project ON motorsport_sessions(project_id);
+    CREATE INDEX IF NOT EXISTS idx_telemetry_project ON telemetry_sources(project_id);
+    CREATE INDEX IF NOT EXISTS idx_multicam_project ON multicam_groups(project_id);
+    CREATE INDEX IF NOT EXISTS idx_camera_angles_project ON camera_angles(project_id);
     """,
 }
 

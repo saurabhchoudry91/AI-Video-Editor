@@ -114,20 +114,63 @@ BUILTIN_PRESETS: list[PresetDefinition] = [
         colour_preset="cinematic",
         captions_enabled=False,
         platform_hints=["youtube", "brand"],
-        style_keywords=["car", "motion", "product"],
+        style_keywords=["car", "motion", "product", "automotive"],
+    ),
+    PresetDefinition(
+        id="motorsport_highlight",
+        name="Motorsport Highlight",
+        description="High-energy cuts, engine-first audio, beat-synced montage when music present.",
+        pace="fast",
+        max_pause_ms=250,
+        transition_default="cut",
+        colour_preset="cinematic",
+        captions_enabled=False,
+        platform_hints=["youtube", "instagram_reels"],
+        style_keywords=[
+            "motorsport",
+            "highlight",
+            "onboard",
+            "helmet",
+            "trackside",
+            "drone",
+            "action",
+        ],
+    ),
+    PresetDefinition(
+        id="motorsport_cinematic",
+        name="Motorsport Cinematic",
+        description="Trackside/drone-aware pacing with speed ramps; preserve exhaust character.",
+        pace="medium",
+        max_pause_ms=500,
+        transition_default="fade",
+        colour_preset="cinematic",
+        captions_enabled=False,
+        platform_hints=["youtube", "brand"],
+        style_keywords=["motorsport", "cinematic", "drone", "dslr", "trackside"],
     ),
     PresetDefinition(
         id="custom_reference",
         name="Custom Reference",
-        description="Stub for reference-style matching (wire in later phases).",
+        description="Reference-style matching via saved style profiles.",
         pace="medium",
         max_pause_ms=600,
         transition_default="cut",
         colour_preset="natural",
         platform_hints=["custom"],
-        style_keywords=["reference", "stub"],
+        style_keywords=["reference"],
     ),
 ]
+
+# Camera / capture metadata tags used by automotive & motorsport mode
+CAMERA_TAGS = (
+    "action",
+    "helmet",
+    "onboard",
+    "trackside",
+    "phone",
+    "dslr",
+    "drone",
+)
 
 
 def builtin_as_dicts() -> list[dict[str, Any]]:
