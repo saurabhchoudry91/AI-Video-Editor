@@ -1,9 +1,11 @@
-import { contextBridge } from "electron";
+import { contextBridge, ipcRenderer } from "electron";
 
 contextBridge.exposeInMainWorld("avsp", {
   platform: process.platform,
   apiBaseUrl: "http://127.0.0.1:8787",
-  version: "0.1.0",
+  version: "0.2.0",
+  openMediaFiles: (): Promise<string[]> =>
+    ipcRenderer.invoke("avsp:open-media-files"),
 });
 
 export {};

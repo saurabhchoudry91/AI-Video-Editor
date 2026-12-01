@@ -12,43 +12,48 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 1 foundation: desktop shell, local FastAPI, SQLite bootstrap, and
-          routed navigation for all {APP_PAGES.length} product pages. Media
-          import and Auto Edit arrive in Phase 2+.
+          Phase 2 media pipeline is live: import → FFprobe metadata → proxy /
+          scene detect / transcription jobs → real MP4 export. Auto Edit polish
+          arrives in Phase 3.
         </p>
         <ul className="list-plain">
           <li>
             Local API:{" "}
             {health.status === "ok"
-              ? `online (v${health.version})`
+              ? `online (v${health.version}, schema ok)`
               : health.status === "loading"
                 ? "checking…"
                 : "offline — start with scripts/dev-api.sh"}
           </li>
           <li>
-            Interactive shells ready: {implemented} · stubbed pages: {pending}
+            Interactive pages: {implemented} · still stubbed: {pending}
           </li>
-          <li>Windows packaging is deferred to Phase 8 (Linux cloud limitation).</li>
         </ul>
       </div>
       <div className="grid-2" style={{ marginTop: "1rem" }}>
         <div className="panel">
-          <h2>Start here</h2>
-          <p className="muted">
-            Open Settings to inspect CPU, RAM, disk, GPU, and FFmpeg via{" "}
-            <span className="mono">/hardware</span>.
-          </p>
-          <p style={{ marginTop: "0.85rem" }}>
-            <Link to="/settings" className="nav-link active" style={{ display: "inline-flex" }}>
-              Open Settings / Hardware
+          <h2>Phase 2 workflow</h2>
+          <p className="muted">Create a project, import media, then export an MP4.</p>
+          <div className="btn-row" style={{ marginTop: "0.85rem" }}>
+            <Link to="/projects/new" className="btn primary">
+              New project
             </Link>
-          </p>
+            <Link to="/import" className="btn">
+              Import
+            </Link>
+            <Link to="/media" className="btn">
+              Media Library
+            </Link>
+            <Link to="/export" className="btn">
+              Export
+            </Link>
+          </div>
         </div>
         <div className="panel">
           <h2>Coming next</h2>
           <p className="muted">
-            Phase 2 focuses on media import, metadata/proxies, scene detection,
-            transcription, and a working MP4 export path.
+            Phase 3: Auto Edit basics, captions, transitions, audio mix, and
+            colour correction on top of this pipeline.
           </p>
         </div>
       </div>

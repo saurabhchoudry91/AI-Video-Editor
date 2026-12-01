@@ -1,0 +1,355 @@
+"""SQLite repository helpers for projects, assets, jobs, scenes, transcripts, exports."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from app.db.schema import get_connection
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def new_id(prefix: str = "") -> str:
+    return f"{prefix}{uuid.uuid4().hex}" if prefix else uuid.uuid4().hex
+
+
+def row_to_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return dict(row)
+
+
+class StudioRepo:
+    def __init__(self, db_path: Path):
+        self.db_path = db_path
+
+    def connect(self) -> sqlite3.Connection:
+        return get_connection(self.db_path)
+
+    # --- projects ---
+    def create_project(self, name: str, root_path: str | None = None) -> dict[str, Any]:
+        pid = new_id("prj_")
+        now = utc_now()
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO projects(id, name, created_at, updated_at, status, root_path)
+                VALUES (?, ?, ?, ?, 'draft', ?)
+                """,
+                (pid, name, now, now, root_path),
+            )
+            conn.commit()
+        return self.get_project(pid)  # type: ignore[return-value]
+
+    def list_projects(self) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM projects ORDER BY updated_at DESC"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_project(self, project_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM projects WHERE id = ?", (project_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def touch_project(self, project_id: str) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                "UPDATE projects SET updated_at = ? WHERE id = ?",
+                (utc_now(), project_id),
+            )
+            conn.commit()
+
+    # --- assets ---
+    def insert_asset(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "path",
+            "kind",
+            "filename",
+            "ext",
+            "size_bytes",
+            "duration_ms",
+            "width",
+            "height",
+            "fps",
+            "codec_video",
+            "codec_audio",
+            "audio_channels",
+            "sample_rate",
+            "color_space",
+            "color_transfer",
+            "color_primaries",
+            "rotation",
+            "bit_rate",
+            "camera_make",
+            "camera_model",
+            "metadata_json",
+            "proxy_path",
+            "proxy_status",
+            "created_at",
+        ]
+        values = [data.get(c) for c in cols]
+        placeholders = ", ".join("?" for _ in cols)
+        with self.connect() as conn:
+            conn.execute(
+                f"INSERT INTO assets({', '.join(cols)}) VALUES ({placeholders})",
+                values,
+            )
+            conn.commit()
+        self.touch_project(data["project_id"])
+        return self.get_asset(data["id"])  # type: ignore[return-value]
+
+    def get_asset(self, asset_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM assets WHERE id = ?", (asset_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_assets(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM assets WHERE project_id = ? ORDER BY created_at DESC",
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_asset(self, asset_id: str, **fields: Any) -> dict[str, Any] | None:
+        if not fields:
+            return self.get_asset(asset_id)
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE assets SET {cols} WHERE id = ?",
+                [*fields.values(), asset_id],
+            )
+            conn.commit()
+        return self.get_asset(asset_id)
+
+    # --- jobs ---
+    def create_job(
+        self,
+        *,
+        job_type: str,
+        project_id: str | None = None,
+        asset_id: str | None = None,
+        payload: dict[str, Any] | None = None,
+        message: str | None = None,
+    ) -> dict[str, Any]:
+        jid = new_id("job_")
+        now = utc_now()
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO jobs(
+                    id, project_id, asset_id, type, status, progress, message,
+                    created_at, updated_at, payload_json, cancel_requested
+                ) VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, ?, ?, 0)
+                """,
+                (
+                    jid,
+                    project_id,
+                    asset_id,
+                    job_type,
+                    message,
+                    now,
+                    now,
+                    json.dumps(payload or {}),
+                ),
+            )
+            conn.commit()
+        return self.get_job(jid)  # type: ignore[return-value]
+
+    def get_job(self, job_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        return row_to_dict(row)
+
+    def list_jobs(self, project_id: str | None = None) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            if project_id:
+                rows = conn.execute(
+                    "SELECT * FROM jobs WHERE project_id = ? ORDER BY created_at DESC",
+                    (project_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM jobs ORDER BY created_at DESC LIMIT 100"
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_job(self, job_id: str, **fields: Any) -> dict[str, Any] | None:
+        fields = {**fields, "updated_at": utc_now()}
+        if "result" in fields:
+            fields["result_json"] = json.dumps(fields.pop("result"))
+        if "payload" in fields:
+            fields["payload_json"] = json.dumps(fields.pop("payload"))
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE jobs SET {cols} WHERE id = ?",
+                [*fields.values(), job_id],
+            )
+            conn.commit()
+        return self.get_job(job_id)
+
+    def add_job_log(self, job_id: str, message: str, level: str = "info") -> None:
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO job_logs(job_id, created_at, level, message)
+                VALUES (?, ?, ?, ?)
+                """,
+                (job_id, utc_now(), level, message),
+            )
+            conn.commit()
+
+    def list_job_logs(self, job_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM job_logs WHERE job_id = ? ORDER BY id ASC",
+                (job_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def request_cancel(self, job_id: str) -> dict[str, Any] | None:
+        return self.update_job(job_id, cancel_requested=1, message="Cancel requested")
+
+    def is_cancel_requested(self, job_id: str) -> bool:
+        job = self.get_job(job_id)
+        return bool(job and job.get("cancel_requested"))
+
+    # --- scenes / transcripts / exports ---
+    def replace_scenes(
+        self, project_id: str, asset_id: str, scenes: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        now = utc_now()
+        with self.connect() as conn:
+            conn.execute("DELETE FROM scenes WHERE asset_id = ?", (asset_id,))
+            for scene in scenes:
+                conn.execute(
+                    """
+                    INSERT INTO scenes(
+                        id, asset_id, project_id, index_num, start_ms, end_ms, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        new_id("scn_"),
+                        asset_id,
+                        project_id,
+                        scene["index_num"],
+                        scene["start_ms"],
+                        scene["end_ms"],
+                        now,
+                    ),
+                )
+            conn.commit()
+        return self.list_scenes(asset_id)
+
+    def list_scenes(self, asset_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM scenes WHERE asset_id = ? ORDER BY index_num ASC",
+                (asset_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def upsert_transcript(self, data: dict[str, Any]) -> dict[str, Any]:
+        tid = data.get("id") or new_id("tr_")
+        with self.connect() as conn:
+            conn.execute("DELETE FROM transcripts WHERE asset_id = ?", (data["asset_id"],))
+            conn.execute(
+                """
+                INSERT INTO transcripts(
+                    id, asset_id, project_id, engine, language, text,
+                    segments_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    tid,
+                    data["asset_id"],
+                    data["project_id"],
+                    data["engine"],
+                    data.get("language"),
+                    data["text"],
+                    data.get("segments_json"),
+                    data.get("created_at") or utc_now(),
+                ),
+            )
+            conn.commit()
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM transcripts WHERE id = ?", (tid,)
+            ).fetchone()
+        return dict(row)
+
+    def get_transcript(self, asset_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM transcripts WHERE asset_id = ? ORDER BY created_at DESC LIMIT 1",
+                (asset_id,),
+            ).fetchone()
+        return row_to_dict(row)
+
+    def create_export(self, data: dict[str, Any]) -> dict[str, Any]:
+        eid = data.get("id") or new_id("exp_")
+        now = utc_now()
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO exports(
+                    id, project_id, output_path, status, asset_ids_json,
+                    created_at, updated_at, message
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    eid,
+                    data["project_id"],
+                    data["output_path"],
+                    data.get("status", "queued"),
+                    json.dumps(data["asset_ids"]),
+                    now,
+                    now,
+                    data.get("message"),
+                ),
+            )
+            conn.commit()
+        return self.get_export(eid)  # type: ignore[return-value]
+
+    def get_export(self, export_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM exports WHERE id = ?", (export_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_exports(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM exports WHERE project_id = ? ORDER BY created_at DESC",
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_export(self, export_id: str, **fields: Any) -> dict[str, Any] | None:
+        fields = {**fields, "updated_at": utc_now()}
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE exports SET {cols} WHERE id = ?",
+                [*fields.values(), export_id],
+            )
+            conn.commit()
+        return self.get_export(export_id)

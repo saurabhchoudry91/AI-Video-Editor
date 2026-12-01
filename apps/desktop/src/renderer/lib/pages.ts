@@ -8,7 +8,7 @@ export interface AppPage {
   label: string;
   group: string;
   description: string;
-  /** Phase 1: only Home + Hardware Status are interactive shells; rest are stubs. */
+  /** shell = interactive Phase 1/2 surface; not-implemented = honest stub. */
   status: PageStatus;
 }
 
@@ -35,7 +35,7 @@ export const APP_PAGES: AppPage[] = [
     label: "New Project",
     group: "Workspace",
     description: "Create a project with media root and style preset.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "import",
@@ -43,7 +43,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Import",
     group: "Media",
     description: "Import footage, stills, and audio into a project.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "media-library",
@@ -51,7 +51,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Media Library",
     group: "Media",
     description: "Inspect assets, proxies, and metadata.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "analysis",
@@ -59,7 +59,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Analysis",
     group: "Media",
     description: "Scene detect, quality checks, and clip insights.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "transcription",
@@ -67,7 +67,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Transcription",
     group: "Media",
     description: "Speech-to-text and transcript editing.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "auto-edit",
@@ -171,7 +171,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Export",
     group: "Deliver",
     description: "Render and package publish-ready MP4 outputs.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "qa",

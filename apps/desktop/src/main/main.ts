@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import path from "node:path";
 
@@ -9,7 +9,6 @@ let mainWindow: BrowserWindow | null = null;
 let apiProcess: ChildProcessWithoutNullStreams | null = null;
 
 function repoRoot(): string {
-  // When bundled: apps/desktop/dist-electron → repo root is ../../..
   return path.resolve(__dirname, "../../..");
 }
 
@@ -74,6 +73,52 @@ function stopLocalApi(): void {
   }
 }
 
+function registerIpc(): void {
+  ipcMain.handle("avsp:open-media-files", async () => {
+    const win = BrowserWindow.getFocusedWindow() ?? mainWindow;
+    const options = {
+      title: "Import media",
+      properties: ["openFile", "multiSelections"] as Array<
+        "openFile" | "multiSelections"
+      >,
+      filters: [
+        {
+          name: "Media",
+          extensions: [
+            "mp4",
+            "mov",
+            "mkv",
+            "avi",
+            "mts",
+            "m2ts",
+            "webm",
+            "hevc",
+            "h265",
+            "mp3",
+            "wav",
+            "aac",
+            "flac",
+            "m4a",
+            "ogg",
+            "jpg",
+            "jpeg",
+            "png",
+            "webp",
+            "bmp",
+            "tif",
+            "tiff",
+          ],
+        },
+        { name: "All files", extensions: ["*"] },
+      ],
+    };
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options);
+    return result.canceled ? [] : result.filePaths;
+  });
+}
+
 async function createWindow(): Promise<void> {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -112,6 +157,7 @@ async function createWindow(): Promise<void> {
 }
 
 app.whenReady().then(async () => {
+  registerIpc();
   startLocalApi();
   await createWindow();
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -50,6 +50,82 @@ _MIGRATIONS: dict[int, str] = {
     CREATE INDEX IF NOT EXISTS idx_assets_project ON assets(project_id);
     CREATE INDEX IF NOT EXISTS idx_jobs_project ON jobs(project_id);
     CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
+    """,
+    2: """
+    ALTER TABLE assets ADD COLUMN filename TEXT;
+    ALTER TABLE assets ADD COLUMN ext TEXT;
+    ALTER TABLE assets ADD COLUMN size_bytes INTEGER;
+    ALTER TABLE assets ADD COLUMN fps REAL;
+    ALTER TABLE assets ADD COLUMN codec_video TEXT;
+    ALTER TABLE assets ADD COLUMN codec_audio TEXT;
+    ALTER TABLE assets ADD COLUMN audio_channels INTEGER;
+    ALTER TABLE assets ADD COLUMN sample_rate INTEGER;
+    ALTER TABLE assets ADD COLUMN color_space TEXT;
+    ALTER TABLE assets ADD COLUMN color_transfer TEXT;
+    ALTER TABLE assets ADD COLUMN color_primaries TEXT;
+    ALTER TABLE assets ADD COLUMN rotation REAL;
+    ALTER TABLE assets ADD COLUMN bit_rate INTEGER;
+    ALTER TABLE assets ADD COLUMN camera_make TEXT;
+    ALTER TABLE assets ADD COLUMN camera_model TEXT;
+    ALTER TABLE assets ADD COLUMN metadata_json TEXT;
+    ALTER TABLE assets ADD COLUMN proxy_path TEXT;
+    ALTER TABLE assets ADD COLUMN proxy_status TEXT DEFAULT 'none';
+
+    CREATE TABLE IF NOT EXISTS job_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        job_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        level TEXT NOT NULL DEFAULT 'info',
+        message TEXT NOT NULL,
+        FOREIGN KEY (job_id) REFERENCES jobs(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS scenes (
+        id TEXT PRIMARY KEY,
+        asset_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        index_num INTEGER NOT NULL,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (asset_id) REFERENCES assets(id),
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS transcripts (
+        id TEXT PRIMARY KEY,
+        asset_id TEXT NOT NULL,
+        project_id TEXT NOT NULL,
+        engine TEXT NOT NULL,
+        language TEXT,
+        text TEXT NOT NULL,
+        segments_json TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (asset_id) REFERENCES assets(id),
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS exports (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        output_path TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'queued',
+        asset_ids_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        message TEXT,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    ALTER TABLE jobs ADD COLUMN payload_json TEXT;
+    ALTER TABLE jobs ADD COLUMN result_json TEXT;
+    ALTER TABLE jobs ADD COLUMN cancel_requested INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE jobs ADD COLUMN asset_id TEXT;
+
+    CREATE INDEX IF NOT EXISTS idx_scenes_asset ON scenes(asset_id);
+    CREATE INDEX IF NOT EXISTS idx_transcripts_asset ON transcripts(asset_id);
+    CREATE INDEX IF NOT EXISTS idx_exports_project ON exports(project_id);
+    CREATE INDEX IF NOT EXISTS idx_job_logs_job ON job_logs(job_id);
     """,
 }
 

@@ -8,16 +8,21 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.config import DB_PATH, HOST, PORT
+import app.config as config
 from app.db import SCHEMA_VERSION, bootstrap_db
-from app.routers import health
+from app.deps import current_db_path
+from app.routers import export, health, jobs, media, projects
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    version = bootstrap_db(DB_PATH)
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    config.PROXIES_DIR.mkdir(parents=True, exist_ok=True)
+    config.EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    db_path = current_db_path()
+    version = bootstrap_db(db_path)
     _app.state.schema_version = version
-    _app.state.db_path = str(DB_PATH)
+    _app.state.db_path = str(db_path)
     yield
 
 
@@ -27,7 +32,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Desktop renderer (Vite/Electron) talks to localhost API during development.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -43,6 +47,10 @@ app.add_middleware(
 )
 
 app.include_router(health.router)
+app.include_router(projects.router)
+app.include_router(media.router)
+app.include_router(jobs.router)
+app.include_router(export.router)
 
 
 @app.get("/")
@@ -58,11 +66,10 @@ def root() -> dict:
 def run() -> None:
     import uvicorn
 
-    # Explicit host default is loopback — never 0.0.0.0 in Phase 1.
     uvicorn.run(
         "app.main:app",
-        host=HOST,
-        port=PORT,
+        host=config.HOST,
+        port=config.PORT,
         reload=False,
     )
 

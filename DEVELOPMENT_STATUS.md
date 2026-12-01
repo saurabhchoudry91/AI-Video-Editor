@@ -1,7 +1,7 @@
 # DEVELOPMENT_STATUS — AI Video Studio Pro
 
-**Phase:** 1 — Foundation  
-**Branch:** `phase-1-foundation`  
+**Phase:** 2 — Media pipeline (complete on branch)  
+**Branch:** `phase-2-media-pipeline`  
 **Updated:** 2026-12-01 (Asia/Calcutta)  
 **Host:** Linux cloud VM (not Windows)
 
@@ -12,79 +12,81 @@
 | OS | Linux 6.12 (KVM), x86_64 |
 | CPU | 4 × Intel Xeon (logical) |
 | RAM | ~15 GiB total |
-| Disk | ~254 GB, ~246 GB free on `/` |
+| Disk | ~254 GB free on `/` |
 | Node | v22.23.4 / npm 10.9.9 |
-| Python | 3.12.3 |
-| FFmpeg | 6.1.1 (`/usr/bin/ffmpeg`) |
-| FFprobe | present (`/usr/bin/ffprobe`) |
-| GPU | No NVIDIA driver/`nvidia-smi`; PCI display device may appear via `lspci` |
-| `python3-venv` / ensurepip | **Missing on image** — worked around with user-local `uv` |
+| Python | 3.12.3 + app-local `.venv` via `uv` |
+| FFmpeg / FFprobe | 6.1.1 present |
+| GPU | None (`nvidia-smi` absent) |
+| PySceneDetect | Installed in project venv (`scenedetect[opencv]==0.6.5.2`) |
+| Faster-Whisper | Installed in project venv (`faster-whisper==1.1.1` + `requests`) |
 
-## Completed
+## Completed — Phase 1 (preserved)
 
-- [x] Monorepo scaffold: `apps/desktop`, `apps/api`, `scripts/`, `docs/`
-- [x] FastAPI localhost-only server with `GET /health` and `GET /hardware`
-- [x] SQLite schema v1 bootstrap (`projects`, `assets`, `jobs`, `schema_meta`)
-- [x] Electron + Vite + React + TypeScript desktop shell
-- [x] Dark professional editor-inspired theme (original; not a proprietary clone)
-- [x] All 22 product pages with real routing; stubs show “Not implemented yet”
-- [x] Electron main spawns local API with safe argv subprocess
-- [x] Launch scripts: `bootstrap`, `dev-api`, `dev-desktop`, `test` (+ Windows `dev-api.ps1`)
-- [x] README + `docs/architecture.md` + this status doc
-- [x] Automated tests: API health/hardware/db + desktop page registry smoke
+- [x] Electron + React + TS desktop shell, 22 routed pages
+- [x] FastAPI localhost-only `/health` + `/hardware`
+- [x] SQLite bootstrap, launch scripts, dark editor theme
+- [x] Safe argv subprocess helpers from day one
+
+## Completed — Phase 2
+
+- [x] Media import engine (register paths; no original mutation; format validation)
+- [x] FFprobe metadata → SQLite (`duration`, resolution, fps, codecs, colour, rotation, camera tags)
+- [x] Low-res proxy jobs (progress + cancel/resume stubs; skip below 1080p threshold)
+- [x] Scene detection (PySceneDetect primary, FFmpeg fallback)
+- [x] Transcription hook (Faster-Whisper available in this venv; `/transcription/status`)
+- [x] Working MP4 export (single/concat/trim) with FFprobe decode validation
+- [x] Job table + `job_logs`; schema v2 (`scenes`, `transcripts`, `exports`, asset metadata cols)
+- [x] UI wired: New Project, Import, Media Library, Analysis (partial), Transcription, Export
+- [x] Electron open-file dialog IPC for import
+- [x] Tests: import/metadata/proxy/scenes/export (+ Phase 1 health/db)
 
 ## In progress
 
-- None for Phase 1 acceptance (implementation complete on this branch).
+- None for Phase 2 acceptance on this branch.
 
-## Pending (later phases)
+## Pending (Phase 3+)
 
-- Media import, proxies, scene detect, transcription, MP4 export (Phase 2)
-- Auto Edit / captions / audio / colour (Phase 3)
-- AI Director + EDL (Phase 4)
-- Motion graphics / Remotion (Phase 5+)
-- Windows installer / code signing (Phase 8)
+- Auto Edit basics, captions, transitions, audio mix, colour correction
+- Richer analysis dashboards / transcript editor UI
+- Windows installer (Phase 8)
 
 ## Known issues / limitations
 
-- Cloud host is **Linux**, not Windows — full Electron GUI smoke may require a display; headless Vitest covers routing registry.
-- No dedicated GPU acceleration available on this VM.
-- Debian `python3-venv` not installed; bootstrap depends on `uv` (user-local) unless apt is approved.
-- GitHub remote may still be unset until the empty repo is created/pushed.
+- Linux cloud host — Electron GUI smoke limited; Vitest covers route registry.
+- Proxy/export encode uses CPU `libx264` (no GPU on this VM).
+- Transcription uses Whisper `tiny` by default (`AVSP_WHISPER_MODEL`); first run may download model weights into HuggingFace cache.
+- Analysis page is a thin pointer to Media Library scene actions (honest partial).
+- `python3-venv` still absent system-wide — bootstrap uses `uv` (no apt without approval).
 
-## Dependencies (pinned)
+## Dependencies (pinned extras for Phase 2)
 
-**API (`apps/api/requirements.txt`):** fastapi 0.115.6, uvicorn 0.34.0, pydantic 2.10.4, psutil 6.1.1, httpx 0.28.1, pytest 8.3.4  
-
-**Desktop (`apps/desktop/package.json`):** electron 33.2.1, react 18.3.1, react-router-dom 6.28.1, vite 6.0.5, typescript 5.7.2, vitest 2.1.8
+See `apps/api/requirements.txt`: fastapi, uvicorn, pydantic, psutil, httpx, pytest, scenedetect[opencv], faster-whisper, requests.
 
 ## Tests
 
 ```bash
 ./scripts/test.sh
-# or: npm run test:api && npm run test:desktop
 ```
 
-Expect: API pytest green; Vitest asserts 22 unique routes.
+Latest local run: **API 12 passed**, **desktop Vitest 3 passed**, live import→export smoke OK, `/transcription/status` → `available: true`.
 
 ## Decisions
 
-1. FastAPI on `127.0.0.1:8787` as the control plane (never `0.0.0.0` in Phase 1).
-2. Electron starts the API child process; `scripts/dev-api.sh` remains available for API-only work.
-3. Stub pages are honest — no fake working controls.
-4. Use `uv` for app-local venvs when system `ensurepip` is absent (no silent apt).
+1. Extend schema to v2 rather than replace Phase 1 tables.
+2. Prefer app-local pip (`uv`) for PySceneDetect / Faster-Whisper; FFmpeg fallback if scene detect import fails.
+3. Export supports sync (`sync=true`) for tests and async jobs for UI.
+4. UI accepts Electron file picker **or** pasted absolute paths (browser/Vite without Electron).
 
 ## Blockers
 
-1. **Optional apt:** `python3.12-venv` would allow bootstrap without `uv`. **Do not install without approval.** Current workaround: Astral `uv` in `~/.local/bin`.
-2. **Windows packaging / GUI validation** needs a Windows machine or self-hosted Windows worker (not connected).
-3. **GitHub remote** for `saurabhchoudry91/ai-video-studio-pro` — push when remote exists.
+1. **Optional apt:** `python3.12-venv` — workaround remains user-local `uv`. Do not install without approval.
+2. **Windows packaging / GUI validation** — needs Windows host (Phase 8).
+3. **GitHub remote** may still be unset for push.
 
-## Next steps (Phase 2)
+## Next steps (Phase 3)
 
-1. Media import API + file picker IPC  
-2. FFprobe metadata ingestion into `assets`  
-3. Proxy generation job queue  
-4. Scene detection stub → real PySceneDetect path  
-5. Minimal transcription hook (faster-whisper optional)  
-6. First working MP4 export via FFmpeg argv helpers  
+1. Auto Edit rule engine on top of scenes + transcripts  
+2. Captions burn-in / sidecar  
+3. Simple transitions + audio ducking  
+4. Colour correction presets  
+5. Wire Auto Edit page to real jobs (keep unfinished controls labeled)

@@ -1,4 +1,4 @@
-# Architecture — AI Video Studio Pro (Phase 1)
+# Architecture — AI Video Studio Pro (Phase 2)
 
 ## Goals
 
@@ -11,14 +11,15 @@ Local-first desktop studio: Electron shell + React UI + FastAPI control plane + 
 │ Electron main                               │
 │  - BrowserWindow (React renderer)           │
 │  - Spawns local API (uvicorn, 127.0.0.1)     │
-│  - Preload bridge (contextIsolation)        │
+│  - Preload bridge + open-file IPC           │
 └─────────────────┬───────────────────────────┘
                   │ HTTP localhost:8787
 ┌─────────────────▼───────────────────────────┐
 │ FastAPI (apps/api)                          │
-│  GET /health   GET /hardware                │
-│  SQLite bootstrap (schema v1)               │
-│  Safe argv-only subprocess helpers          │
+│  /health /hardware                          │
+│  /projects /import /assets /jobs /export    │
+│  Background JobRunner (proxy/scene/tx/export)│
+│  SQLite schema v2 + FFmpeg/FFprobe argv     │
 └─────────────────────────────────────────────┘
 ```
 
@@ -27,32 +28,46 @@ Local-first desktop studio: Electron shell + React UI + FastAPI control plane + 
 | Path | Role |
 |------|------|
 | `apps/desktop` | Electron + Vite + React + TypeScript UI |
-| `apps/api` | FastAPI service, SQLite, hardware detect |
+| `apps/api` | FastAPI service, SQLite, media pipeline |
 | `scripts/` | bootstrap / dev / test launchers |
 | `docs/` | Architecture and design notes |
-| `data/` | Runtime SQLite DB (gitignored) |
+| `data/` | Runtime SQLite DB, proxies, exports (gitignored) |
+
+## Media pipeline (Phase 2)
+
+1. **Import** — validate extensions; register absolute paths; never modify originals.
+2. **FFprobe** — resolution, fps, duration, codecs, colour, rotation, camera tags → `assets`.
+3. **Proxy** — background job; scale ≤720p when source ≥1080p; progress + cancel stub.
+4. **Scenes** — PySceneDetect ContentDetector; FFmpeg `select=scene` fallback.
+5. **Transcription** — Faster-Whisper when importable; else `/transcription/status` reports Not available.
+6. **Export** — FFmpeg libx264/aac MP4 (single, trim, or concat); validate with FFprobe + decode.
+
+All media subprocesses use explicit argv arrays (`shell=False`).
 
 ## UI navigation (22 pages)
 
-All routes exist in `apps/desktop/src/renderer/lib/pages.ts`. Phase 1 interactive shells: **Home**, **Settings** (hardware panel). Remaining pages render an explicit **Not implemented yet** state — no fake actions.
+Routes in `apps/desktop/src/renderer/lib/pages.ts`.
 
-## Security defaults (Phase 1)
+**Interactive (Phase 1+2):** Home, New Project, Import, Media Library, Analysis (partial), Transcription, Export, Settings.
 
-- API binds `127.0.0.1` only (`AVSP_API_HOST` / `AVSP_API_PORT`).
+**Still stubbed:** remaining product pages show “Not implemented yet”.
+
+## Security defaults
+
+- API binds `127.0.0.1` only.
 - Electron: `contextIsolation`, no `nodeIntegration`, sandboxed renderer.
-- Subprocess calls use argv arrays (`shell=False`); never interpolate user text into a shell string.
 - No paid API keys required; offline path is the default.
+
+## Schema (v2)
+
+Phase 1 tables retained. Added: asset metadata columns, `job_logs`, `scenes`, `transcripts`, `exports`, job payload/result/cancel fields. Migrations in `apps/api/app/db/schema.py`.
 
 ## Platform notes
 
 - **Target product:** Windows 10/11 x64.
-- **Current CI/dev host:** Linux cloud VM — Electron runs for shell validation; Windows installer / code signing is Phase 8.
-- Python deps live in `apps/api/.venv` (created via `uv` or `python -m venv`). System-wide apt/brew installs require explicit approval.
+- **Current host:** Linux cloud VM — Windows installer deferred to Phase 8.
+- Heavy Python deps (OpenCV / Faster-Whisper) install into `apps/api/.venv` only.
 
-## Schema stub (v1)
+## Next (Phase 3)
 
-Tables: `schema_meta`, `projects`, `assets`, `jobs`. Migrations are ordered integers in `apps/api/app/db/schema.py`.
-
-## Next architecture increments (Phase 2+)
-
-Import pipeline → analysis workers → transcription → Auto Edit decisions → render queue with cancel/resume → Remotion motion layer.
+Auto Edit rule engine, captions, transitions, audio mix, colour correction on top of this pipeline.

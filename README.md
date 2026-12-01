@@ -2,9 +2,9 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 1 status:** foundation shell — desktop app, 22 routed pages, local API `/health` + `/hardware`, SQLite schema bootstrap, automated tests.
+**Phase 2 status:** media pipeline — import, FFprobe metadata, proxies, scene detect, Faster-Whisper transcription, real MP4 export, wired UI pages. Phase 1 shell preserved.
 
-> Product target is Windows 10/11. This repository is developed on Linux cloud agents today; Windows packaging is Phase 8.
+> Product target is Windows 10/11. Developed on Linux cloud agents today; Windows packaging is Phase 8.
 
 ## Quick start
 
@@ -22,6 +22,15 @@ Windows API helper: `scripts/dev-api.ps1`.
 ```bash
 curl -s http://127.0.0.1:8787/health
 curl -s http://127.0.0.1:8787/hardware
+curl -s http://127.0.0.1:8787/transcription/status
+
+# Create project → import → export (paths must exist on this machine)
+curl -s -X POST http://127.0.0.1:8787/projects \
+  -H 'Content-Type: application/json' -d '{"name":"Demo"}'
+curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/import \
+  -H 'Content-Type: application/json' -d '{"paths":["/abs/path/clip.mp4"]}'
+curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/export \
+  -H 'Content-Type: application/json' -d '{"sync":true}'
 ```
 
 ## Layout
@@ -30,6 +39,7 @@ curl -s http://127.0.0.1:8787/hardware
 - `apps/api` — FastAPI local control plane
 - `docs/architecture.md` — system design
 - `DEVELOPMENT_STATUS.md` — completed / pending / blockers
+- `data/` — SQLite DB, proxies, exports (gitignored)
 
 ## Requirements (dev machine)
 
@@ -37,7 +47,7 @@ curl -s http://127.0.0.1:8787/hardware
 |------|--------|
 | Node.js ≥ 20 | Present in cloud image |
 | Python 3.12 | App-local venv via `uv` or `python3-venv` |
-| FFmpeg / FFprobe | Used by `/hardware` and later media phases |
+| FFmpeg / FFprobe | Required for metadata, proxy, export |
 
 **BLOCKER (if bootstrap fails):** Debian/Ubuntu images without `ensurepip` need either user-local [uv](https://github.com/astral-sh/uv) **or** an approved `apt install python3.12-venv`. Do not install system packages without approval.
 
