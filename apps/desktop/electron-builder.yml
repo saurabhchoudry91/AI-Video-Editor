@@ -1,0 +1,41 @@
+appId: com.aivideostudiopro.app
+productName: AI Video Studio Pro
+copyright: Copyright © AI Video Studio Pro contributors
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+extraResources:
+  - from: ../../apps/api
+    to: api
+    filter:
+      - "**/*"
+      - "!.venv/**"
+      - "!**/__pycache__/**"
+      - "!**/.pytest_cache/**"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "${productName}-Setup-${version}.${ext}"
+  # Code signing requires Windows certs / CI secrets — not performed on Linux agents.
+  signingHashAlgorithms: []
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AI Video Studio Pro
+  license: ../../docs/LICENSE-PLACEHOLDER.txt
+linux:
+  target:
+    - AppImage
+  category: Video
+mac:
+  target:
+    - dmg
+  category: public.app-category.video

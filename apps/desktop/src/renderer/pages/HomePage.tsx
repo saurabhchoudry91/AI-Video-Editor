@@ -12,9 +12,9 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 7 motorsport mode is live: camera-tagged highlights, multicam
-          sync heuristics, frame-rate slow-mo, and user-telemetry overlays only —
-          on top of Phases 1–6.
+          Phase 8 deliverables: automated QA reports, publication text drafts
+          (never auto-publish), cache diagnostics, and Windows packaging config —
+          on top of Phases 1–7.
         </p>
         <ul className="list-plain">
           <li>
@@ -32,30 +32,29 @@ export function HomePage() {
       </div>
       <div className="grid-2" style={{ marginTop: "1rem" }}>
         <div className="panel">
-          <h2>Phase 7 workflow</h2>
-          <p className="muted">
-            Tag cameras → import telemetry → motorsport plan → multicam sync.
-          </p>
+          <h2>Phase 8 workflow</h2>
+          <p className="muted">Export → QA report → publish drafts → package on Windows.</p>
           <div className="btn-row" style={{ marginTop: "0.85rem" }}>
-            <Link to="/motorsport" className="btn primary">
+            <Link to="/qa" className="btn primary">
+              QA Review
+            </Link>
+            <Link to="/export" className="btn">
+              Export
+            </Link>
+            <Link to="/settings" className="btn">
+              Diagnostics
+            </Link>
+            <Link to="/motorsport" className="btn">
               Motorsport
-            </Link>
-            <Link to="/multicam" className="btn">
-              Multicam
-            </Link>
-            <Link to="/timeline" className="btn">
-              Timeline
-            </Link>
-            <Link to="/audio" className="btn">
-              Music
             </Link>
           </div>
         </div>
         <div className="panel">
-          <h2>Coming next</h2>
+          <h2>Packaging note</h2>
           <p className="muted">
-            Phase 8: Windows packaging / polish. Remotion enablement remains
-            optional.
+            Windows NSIS config ships in-repo. A signed .exe is not produced on this
+            Linux host — build on Windows / CI via{" "}
+            <span className="mono">scripts/package-windows.*</span>.
           </p>
         </div>
       </div>

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import {
   fetchJson,
   listProviders,
+  optimizeCleanup,
+  optimizeDiagnostics,
   setProviderFlags,
   type HardwareResponse,
 } from "@/lib/api";
@@ -32,6 +34,8 @@ export function SettingsPage() {
   >([]);
   const [limits, setLimits] = useState<string>("");
   const [providerMsg, setProviderMsg] = useState<string | null>(null);
+  const [diag, setDiag] = useState<Record<string, unknown> | null>(null);
+  const [cleanupLog, setCleanupLog] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +60,11 @@ export function SettingsPage() {
           setProviders(p.providers);
           setLimits(p.offline_limits);
         }
+      })
+      .catch(() => undefined);
+    void optimizeDiagnostics()
+      .then((d) => {
+        if (!cancelled) setDiag(d);
       })
       .catch(() => undefined);
     return () => {
@@ -167,6 +176,56 @@ export function SettingsPage() {
             </div>
           </div>
         ) : null}
+      </div>
+
+      <div className="panel">
+        <h2>Performance diagnostics</h2>
+        <p className="muted">
+          Preferred encoder, concurrency, and safe cache cleanup (never deletes
+          originals or exports).
+        </p>
+        {diag ? (
+          <pre className="log-block">
+            {JSON.stringify(
+              {
+                preferred_encoder: diag.preferred_encoder,
+                concurrency: diag.concurrency,
+                encoders: diag.encoders,
+                paths: diag.paths,
+                cleanup_policy: diag.cleanup_policy,
+              },
+              null,
+              2,
+            )}
+          </pre>
+        ) : (
+          <p className="muted">Loading diagnostics…</p>
+        )}
+        <div className="btn-row" style={{ marginTop: "0.75rem" }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              void optimizeCleanup({ dry_run: true }).then((r) =>
+                setCleanupLog(JSON.stringify(r, null, 2)),
+              )
+            }
+          >
+            Preview cache cleanup
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              void optimizeCleanup({ dry_run: false }).then((r) =>
+                setCleanupLog(JSON.stringify(r, null, 2)),
+              )
+            }
+          >
+            Run cache cleanup
+          </button>
+        </div>
+        {cleanupLog ? <pre className="log-block">{cleanupLog}</pre> : null}
       </div>
     </>
   );

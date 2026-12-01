@@ -2,9 +2,9 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 7 status:** Motorsport / Automotive — camera-tagged highlights, multicam sync, frame-rate slow-mo, user-telemetry overlays only. Phases 1–6 preserved.
+**Phase 8 status:** QA reports + publication drafts (never auto-publish) + optimization diagnostics + Windows NSIS packaging **config**. Phases 1–7 preserved. A signed Windows `.exe` is **not** claimed from Linux agents — see `docs/packaging-windows.md`.
 
-> Product target is Windows 10/11. Developed on Linux cloud agents today; Windows packaging is Phase 8.
+> Product target is Windows 10/11. Developed on Linux cloud agents today.
 
 ## Quick start
 
@@ -33,13 +33,33 @@ curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/export \
   -H 'Content-Type: application/json' -d '{"sync":true}'
 ```
 
+## Deliverables (Phases 1–8)
+
+| Area | Status |
+|------|--------|
+| Electron shell + 22-page navigation | Done |
+| Media import / proxy / scenes / export | Done |
+| Auto Edit + captions + colour + loudness | Done |
+| AI Director EDL + chat undo/redo + presets | Done |
+| Motion graphics (ASS) + music/SFX/beat-sync | Done (Remotion pending) |
+| Timeline + reference + B-roll + tracking | Done |
+| Motorsport mode + multicam + user telemetry | Done |
+| QA engine + publish text drafts | Done |
+| Cache diagnostics / safe cleanup | Done |
+| Windows NSIS electron-builder config + scripts | Done |
+| Signed Windows installer binary | **BLOCKER: Windows/CI + signing** |
+
 ## Layout
 
-- `apps/desktop` — Electron + React UI
+- `apps/desktop` — Electron + React UI (+ `electron-builder.yml`)
 - `apps/api` — FastAPI local control plane
 - `apps/motion-graphics` — Remotion composition scaffold (render pending)
+- `docs/user-guide.md` — end-user workflow
+- `docs/troubleshooting.md` — common failures
+- `docs/packaging-windows.md` — installer honesty / BLOCKER
 - `docs/architecture.md` — system design
 - `DEVELOPMENT_STATUS.md` — completed / pending / blockers
+- `scripts/package-windows.ps1` / `scripts/package-windows.sh` — packaging entrypoints
 - `data/` — SQLite DB, proxies, exports (gitignored)
 
 ## Requirements (dev machine)
@@ -48,9 +68,11 @@ curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/export \
 |------|--------|
 | Node.js ≥ 20 | Present in cloud image |
 | Python 3.12 | App-local venv via `uv` or `python3-venv` |
-| FFmpeg / FFprobe | Required for metadata, proxy, export |
+| FFmpeg / FFprobe | Required for metadata, proxy, export, QA |
 
 **BLOCKER (if bootstrap fails):** Debian/Ubuntu images without `ensurepip` need either user-local [uv](https://github.com/astral-sh/uv) **or** an approved `apt install python3.12-venv`. Do not install system packages without approval.
+
+**BLOCKER (Windows installer):** build and optionally sign on Windows 10/11 or CI — Linux agents ship config only unless wine/cross-build actually succeeds.
 
 ## License
 

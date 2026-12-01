@@ -1,7 +1,7 @@
 # DEVELOPMENT_STATUS — AI Video Studio Pro
 
-**Phase:** 7 — Motorsport / Automotive (complete on branch)  
-**Branch:** `phase-7-motorsport`  
+**Phase:** 8 — QA & Installer  
+**Branch:** `phase-8-qa-installer`  
 **Updated:** 2026-12-01 (Asia/Calcutta)  
 **Host:** Linux cloud VM (not Windows)
 
@@ -10,37 +10,39 @@
 | Item | Result |
 |------|--------|
 | Sibling editorial worktree | Left intact |
-| MediaPipe / OpenCV | Vehicle motion via OpenCV; MediaPipe remains available for subject tracking from Phase 6 |
+| Windows NSIS signed .exe | **Not produced on this Linux host** — config + scripts shipped; **BLOCKER: Windows/CI + signing certs** |
 
-## Completed — Phases 1–6 (preserved)
+## Completed — Phases 1–7 (preserved)
 
-- Shell through timeline/B-roll/graphics/director unchanged in behavior
+- Foundation through motorsport mode remain green under full `./scripts/test.sh`
 
-## Completed — Phase 7
+## Completed — Phase 8 (this host)
 
-- [x] Motorsport / automotive mode + presets (`motorsport_highlight`, `motorsport_cinematic`, `automotive_cinematic`)
-- [x] Camera tags: action / helmet / onboard / trackside / phone / DSLR / drone
-- [x] High-energy highlight selection + OpenCV vehicle motion heuristic
-- [x] Wind-noise reduction preference; preserve engine/exhaust over music
-- [x] Frame-rate-aware slow-mo / speed ramps; Phase 5 beat-sync reuse when music present
-- [x] Multicam sync heuristics (audio waveform / clap / timecode) + switch EDL
-- [x] Telemetry overlays from user CSV/JSON only (lap/speed/RPM/map) — never fabricated
-- [x] Configurable vehicle info + race title graphics when user provides facts
-- [x] UI: Motorsport + Multicam pages; honest missing-telemetry labels
-- [x] Schema v7: motorsport_sessions, telemetry_sources, multicam_groups, camera_angles
+- [x] Automated QA engine (decode, black/freeze samples, audio/loudness, A/V drift heuristic, geometry, captions when present, licence gaps)
+- [x] QA JSON + human summary; skipped checks explicit; creative items flagged only
+- [x] Deterministic “safe fix” suggestions only (does not silently rewrite media)
+- [x] Publication assistant text sidecars — **never auto-publish**
+- [x] Optimize diagnostics + safe cache cleanup (never deletes originals/exports)
+- [x] QA Review UI + Settings diagnostics polish
+- [x] electron-builder Windows NSIS config + `scripts/package-windows.*` + packaging docs
+- [x] User guide + troubleshooting guide + README deliverables list
+- [x] Schema v8: `qa_reports`, `publish_packages`
+- [x] Tests expanded; full suite green
 
-## Pending (Phase 8+)
+## Pending / blockers
 
-- Windows packaging / installer
-- Remotion Node render enablement
-- Live cloud provider strategy prompts
-- Realtime compositor
+- [ ] **Signed Windows installer artifact** — requires Windows 10/11 (or CI) + optional code-signing cert (`docs/packaging-windows.md`)
+- [ ] Optional apt `libEGL` for MediaPipe GLES (OpenCV fallback works)
+- [ ] Optional apt `python3.12-venv` (uv workaround)
+- [ ] Live cloud provider strategy execution (still consent-gated stubs)
+- [ ] Remotion Node render enablement (scaffold pending from Phase 5)
+- [ ] GitHub `origin` may be unset in this environment
 
-## Known issues / limitations
+## Known limitations
 
-- Multicam sync is heuristic — verify before final cut
-- Vehicle detection is motion-based, not make/model recognition
-- Telemetry overlays are planning metadata (not a full GPU HUD compositor yet)
+- QA black/freeze and caption safe-area are sampled heuristics — creative review still needed
+- Auto-fix records suggestions; it does not mutate the export file in place
+- Linux packaging script exits with BLOCKER rather than claiming a fake .exe
 
 ## Tests
 
@@ -48,15 +50,11 @@
 ./scripts/test.sh
 ```
 
-Latest: **API 43 passed**, **desktop Vitest 3 passed**.
+Latest: **API 47 passed**, **desktop Vitest 3 passed**.
 
-## Blockers
+## Docs
 
-1. Optional apt `python3.12-venv` — workaround `uv`
-2. Optional apt `libEGL` for MediaPipe GLES — OpenCV fallback works
-3. Windows host for packaging
-4. GitHub remote may be unset
-
-## Next (Phase 8)
-
-Windows packaging and release polish.
+- `docs/user-guide.md`
+- `docs/troubleshooting.md`
+- `docs/packaging-windows.md`
+- `docs/architecture.md`

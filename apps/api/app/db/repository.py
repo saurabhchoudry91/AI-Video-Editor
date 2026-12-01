@@ -1190,3 +1190,80 @@ class StudioRepo:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    # --- Phase 8: QA / publish ---
+    def insert_qa_report(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "export_id",
+            "media_path",
+            "status",
+            "summary",
+            "report_json",
+            "auto_fixed_json",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO qa_reports({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM qa_reports WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_qa_reports(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM qa_reports
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_qa_report(self, report_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM qa_reports WHERE id = ?", (report_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def insert_publish_package(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "export_id",
+            "output_dir",
+            "files_json",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO publish_packages({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM publish_packages WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_publish_packages(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM publish_packages
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+

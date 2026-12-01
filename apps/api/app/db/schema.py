@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -427,6 +427,33 @@ _MIGRATIONS: dict[int, str] = {
     CREATE INDEX IF NOT EXISTS idx_telemetry_project ON telemetry_sources(project_id);
     CREATE INDEX IF NOT EXISTS idx_multicam_project ON multicam_groups(project_id);
     CREATE INDEX IF NOT EXISTS idx_camera_angles_project ON camera_angles(project_id);
+    """,
+    8: """
+    CREATE TABLE IF NOT EXISTS qa_reports (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        export_id TEXT,
+        media_path TEXT NOT NULL,
+        status TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        report_json TEXT NOT NULL,
+        auto_fixed_json TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS publish_packages (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        export_id TEXT,
+        output_dir TEXT NOT NULL,
+        files_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_qa_reports_project ON qa_reports(project_id);
+    CREATE INDEX IF NOT EXISTS idx_publish_packages_project ON publish_packages(project_id);
     """,
 }
 

@@ -774,3 +774,71 @@ export async function planTelemetryOverlays(
     body: JSON.stringify(body),
   });
 }
+
+/* --- Phase 8: QA / publish / optimize --- */
+
+export async function runQa(
+  projectId: string,
+  body: {
+    media_path?: string;
+    export_id?: string;
+    expected_aspect?: string;
+    expected_min_duration_ms?: number;
+    caption_path?: string;
+    auto_fix?: boolean;
+  },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/qa/run`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listQaReports(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ reports: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/qa`,
+  );
+  return data.reports;
+}
+
+export async function preparePublish(
+  projectId: string,
+  body: {
+    export_id?: string;
+    title_hint?: string;
+    platform?: string;
+    include_hashtags?: boolean;
+  },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/publish/prepare`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listPublishPackages(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ packages: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/publish`,
+  );
+  return data.packages;
+}
+
+export async function optimizeDiagnostics(): Promise<Record<string, unknown>> {
+  return fetchJson("/optimize/diagnostics");
+}
+
+export async function optimizeCleanup(body: {
+  dry_run?: boolean;
+  include_proxies?: boolean;
+  include_motion_previews?: boolean;
+  include_tmp?: boolean;
+}): Promise<Record<string, unknown>> {
+  return fetchJson("/optimize/cleanup", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}

@@ -12,6 +12,7 @@ import app.config as config
 from app.db import SCHEMA_VERSION, bootstrap_db
 from app.deps import current_db_path
 from app.routers import (
+    deliver,
     director,
     edit,
     export,
@@ -67,6 +68,7 @@ app.include_router(director.router)
 app.include_router(graphics.router)
 app.include_router(timeline.router)
 app.include_router(motorsport.router)
+app.include_router(deliver.router)
 
 
 @app.get("/")

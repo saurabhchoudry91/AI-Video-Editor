@@ -1,0 +1,5 @@
+AI Video Studio Pro
+Copyright (c) contributors
+
+This placeholder license ships with the installer configuration.
+Replace with the project's final license text before public distribution.

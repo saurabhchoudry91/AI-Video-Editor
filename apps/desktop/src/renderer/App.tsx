@@ -17,6 +17,7 @@ import { MotionGraphicsPage } from "@/pages/MotionGraphicsPage";
 import { MotorsportPage } from "@/pages/MotorsportPage";
 import { MulticamPage } from "@/pages/MulticamPage";
 import { NewProjectPage } from "@/pages/NewProjectPage";
+import { QaPage } from "@/pages/QaPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StubPage } from "@/pages/StubPage";
 import { TimelinePage } from "@/pages/TimelinePage";
@@ -43,6 +44,7 @@ const SHELL_ROUTES: Record<string, ReactElement> = {
   "/broll": <BrollPage />,
   "/motorsport": <MotorsportPage />,
   "/multicam": <MulticamPage />,
+  "/qa": <QaPage />,
 };
 
 export function App() {

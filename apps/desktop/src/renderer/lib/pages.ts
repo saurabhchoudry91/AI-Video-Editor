@@ -179,7 +179,7 @@ export const APP_PAGES: AppPage[] = [
     label: "QA Review",
     group: "Deliver",
     description: "Automated quality checks before publish.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "settings",
