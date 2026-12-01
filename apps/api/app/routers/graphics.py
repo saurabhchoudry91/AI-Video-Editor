@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import mimetypes
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.deps import get_repo
@@ -195,3 +198,24 @@ def motion_preview(project_id: str, body: MotionPreviewBody) -> dict:
 @router.get("/projects/{project_id}/motion/renders")
 def list_motion_renders(project_id: str) -> dict:
     return {"renders": get_repo().list_motion_renders(project_id)}
+
+
+@router.get("/motion/renders/{render_id}/file")
+def stream_motion_render(render_id: str) -> FileResponse:
+    """Stream a deterministic ASS/ffmpeg motion preview MP4."""
+    render = get_repo().get_motion_render(render_id)
+    if not render:
+        raise HTTPException(status_code=404, detail="Motion render not found")
+    path_str = render.get("preview_path") or render.get("output_path")
+    if not path_str:
+        raise HTTPException(status_code=404, detail="Motion preview path missing")
+    path = Path(path_str).expanduser().resolve()
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Motion preview file missing on disk")
+    media_type = mimetypes.guess_type(path.name)[0] or "video/mp4"
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=path.name,
+        content_disposition_type="inline",
+    )

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import mimetypes
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.deps import get_job_runner, get_repo
@@ -69,3 +73,29 @@ def get_export(export_id: str) -> dict:
     if not export:
         raise HTTPException(status_code=404, detail="Export not found")
     return {"export": export}
+
+
+@router.get("/exports/{export_id}/file")
+def stream_export_file(export_id: str) -> FileResponse:
+    """Stream a completed export for program preview playback."""
+    export = get_repo().get_export(export_id)
+    if not export:
+        raise HTTPException(status_code=404, detail="Export not found")
+    if export.get("status") != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Export not ready (status={export.get('status')})",
+        )
+    path_str = export.get("output_path")
+    if not path_str:
+        raise HTTPException(status_code=404, detail="Export path missing")
+    path = Path(path_str).expanduser().resolve()
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Export file missing on disk")
+    media_type = mimetypes.guess_type(path.name)[0] or "video/mp4"
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=path.name,
+        content_disposition_type="inline",
+    )

@@ -161,7 +161,9 @@ export function AutoEditPage() {
             </Link>
           </div>
           <div className="stub-note">
-            NL instructions / style chat: Not implemented yet (Phase 4 AI Director).
+            Need natural-language directing? Use{" "}
+            <Link to="/ai-director">AI Director</Link> (offline rule-based +
+            consent-gated cloud stubs).
           </div>
         </div>
         {log ? <pre className="log-block">{log}</pre> : null}

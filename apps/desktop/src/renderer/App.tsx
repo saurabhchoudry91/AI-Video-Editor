@@ -17,6 +17,8 @@ import { MotionGraphicsPage } from "@/pages/MotionGraphicsPage";
 import { MotorsportPage } from "@/pages/MotorsportPage";
 import { MulticamPage } from "@/pages/MulticamPage";
 import { NewProjectPage } from "@/pages/NewProjectPage";
+import { PreviewPage } from "@/pages/PreviewPage";
+import { ProjectsPage } from "@/pages/ProjectsPage";
 import { QaPage } from "@/pages/QaPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StubPage } from "@/pages/StubPage";
@@ -27,12 +29,14 @@ import { TransitionsPage } from "@/pages/TransitionsPage";
 const SHELL_ROUTES: Record<string, ReactElement> = {
   "/": <HomePage />,
   "/settings": <SettingsPage />,
+  "/projects": <ProjectsPage />,
   "/projects/new": <NewProjectPage />,
   "/import": <ImportPage />,
   "/media": <MediaLibraryPage />,
   "/analysis": <AnalysisPage />,
   "/transcription": <TranscriptionPage />,
   "/export": <ExportPage />,
+  "/preview": <PreviewPage />,
   "/auto-edit": <AutoEditPage />,
   "/ai-director": <AiDirectorPage />,
   "/captions": <CaptionsPage />,

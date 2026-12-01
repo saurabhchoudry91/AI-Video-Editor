@@ -2,7 +2,7 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 8 status:** QA reports + publication drafts (never auto-publish) + optimization diagnostics + Windows NSIS packaging **config**. Phases 1–7 preserved. A signed Windows `.exe` is **not** claimed from Linux agents — see `docs/packaging-windows.md`.
+**Status:** Phases 1–8 on `main`, plus e2e audit hardening (Projects + Preview pages, media stream APIs, verified render smoke). A signed Windows `.exe` is **not** claimed from Linux agents — see `docs/packaging-windows.md`.
 
 > Product target is Windows 10/11. Developed on Linux cloud agents today.
 
@@ -13,6 +13,7 @@ Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLi
 ./scripts/dev-api.sh     # http://127.0.0.1:8787
 ./scripts/dev-desktop.sh # Vite + Electron (also spawns API)
 ./scripts/test.sh
+SAMPLE_DIR=./tmp/e2e-samples ./scripts/e2e-media-smoke.sh  # real render smoke
 ```
 
 Windows API helper: `scripts/dev-api.ps1`.
@@ -37,8 +38,8 @@ curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/export \
 
 | Area | Status |
 |------|--------|
-| Electron shell + 22-page navigation | Done |
-| Media import / proxy / scenes / export | Done |
+| Electron shell + 22-page navigation | Done (Projects + Preview wired) |
+| Media import / proxy / scenes / export | Done (+ Preview file streams) |
 | Auto Edit + captions + colour + loudness | Done |
 | AI Director EDL + chat undo/redo + presets | Done |
 | Motion graphics (ASS) + music/SFX/beat-sync | Done (Remotion pending) |

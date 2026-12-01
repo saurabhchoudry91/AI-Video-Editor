@@ -62,6 +62,34 @@ class StudioRepo:
             ).fetchone()
         return row_to_dict(row)
 
+    def update_project(
+        self,
+        project_id: str,
+        *,
+        name: str | None = None,
+        status: str | None = None,
+        root_path: str | None = None,
+    ) -> dict[str, Any] | None:
+        project = self.get_project(project_id)
+        if not project:
+            return None
+        fields: dict[str, Any] = {"updated_at": utc_now()}
+        if name is not None:
+            fields["name"] = name
+        if status is not None:
+            fields["status"] = status
+        if root_path is not None:
+            fields["root_path"] = root_path
+        assignments = ", ".join(f"{k} = ?" for k in fields)
+        values = list(fields.values()) + [project_id]
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE projects SET {assignments} WHERE id = ?",
+                values,
+            )
+            conn.commit()
+        return self.get_project(project_id)
+
     def touch_project(self, project_id: str) -> None:
         with self.connect() as conn:
             conn.execute(
@@ -852,6 +880,14 @@ class StudioRepo:
                 (project_id,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def get_motion_render(self, render_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM motion_renders WHERE id = ?",
+                (render_id,),
+            ).fetchone()
+        return row_to_dict(row)
 
     # --- Phase 6: timeline / style / broll / tracking ---
     def insert_timeline(self, data: dict[str, Any]) -> dict[str, Any]:

@@ -12,9 +12,9 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 8 deliverables: automated QA reports, publication text drafts
-          (never auto-publish), cache diagnostics, and Windows packaging config —
-          on top of Phases 1–7.
+          End-to-end local studio: import → analyze → Auto Edit / AI Director →
+          preview → export → QA → publish drafts. Signed Windows installer remains
+          a Windows/CI blocker.
         </p>
         <ul className="list-plain">
           <li>
@@ -26,7 +26,8 @@ export function HomePage() {
                 : "offline — start with scripts/dev-api.sh"}
           </li>
           <li>
-            Interactive pages: {implemented} · still stubbed: {pending}
+            Interactive pages: {implemented}
+            {pending > 0 ? ` · still stubbed: ${pending}` : " · no full-page stubs"}
           </li>
         </ul>
       </div>
@@ -35,7 +36,13 @@ export function HomePage() {
           <h2>Phase 8 workflow</h2>
           <p className="muted">Export → QA report → publish drafts → package on Windows.</p>
           <div className="btn-row" style={{ marginTop: "0.85rem" }}>
-            <Link to="/qa" className="btn primary">
+            <Link to="/projects" className="btn primary">
+              Projects
+            </Link>
+            <Link to="/preview" className="btn">
+              Preview
+            </Link>
+            <Link to="/qa" className="btn">
               QA Review
             </Link>
             <Link to="/export" className="btn">
@@ -43,9 +50,6 @@ export function HomePage() {
             </Link>
             <Link to="/settings" className="btn">
               Diagnostics
-            </Link>
-            <Link to="/motorsport" className="btn">
-              Motorsport
             </Link>
           </div>
         </div>
