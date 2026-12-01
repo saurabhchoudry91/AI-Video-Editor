@@ -56,9 +56,9 @@ export const APP_PAGES: AppPage[] = [
   {
     id: "analysis",
     path: "/analysis",
-    label: "Analysis",
+    label: "Reference",
     group: "Media",
-    description: "Scene detect, quality checks, and clip insights.",
+    description: "Reference style profiles and scene analysis.",
     status: "shell",
   },
   {
@@ -91,7 +91,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Timeline",
     group: "Edit",
     description: "Multi-track timeline editor.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "captions",
@@ -139,7 +139,7 @@ export const APP_PAGES: AppPage[] = [
     label: "B-Roll",
     group: "Advanced",
     description: "B-roll suggestions and placement.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "multicam",

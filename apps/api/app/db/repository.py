@@ -853,3 +853,172 @@ class StudioRepo:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    # --- Phase 6: timeline / style / broll / tracking ---
+    def insert_timeline(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "name",
+            "state_json",
+            "undo_stack_json",
+            "redo_stack_json",
+            "edl_json",
+            "created_at",
+            "updated_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO timelines({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_timeline(data["id"])  # type: ignore[return-value]
+
+    def get_timeline(self, timeline_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM timelines WHERE id = ?", (timeline_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_timelines(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM timelines
+                WHERE project_id = ?
+                ORDER BY updated_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_timeline(self, timeline_id: str, **fields: Any) -> dict[str, Any] | None:
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE timelines SET {cols} WHERE id = ?",
+                [*fields.values(), timeline_id],
+            )
+            conn.commit()
+        return self.get_timeline(timeline_id)
+
+    def insert_style_profile(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "source_asset_id",
+            "name",
+            "profile_json",
+            "owner_attested",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO style_profiles({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM style_profiles WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_style_profiles(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM style_profiles
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def get_style_profile(self, profile_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM style_profiles WHERE id = ?", (profile_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def insert_broll_suggestion(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "asset_id",
+            "keyword",
+            "score",
+            "licence_type",
+            "attribution",
+            "reason",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO broll_suggestions({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM broll_suggestions WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def clear_broll_suggestions(self, project_id: str) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                "DELETE FROM broll_suggestions WHERE project_id = ?", (project_id,)
+            )
+            conn.commit()
+
+    def list_broll_suggestions(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM broll_suggestions
+                WHERE project_id = ?
+                ORDER BY score DESC, created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_tracking_run(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "asset_id",
+            "engine",
+            "capability_json",
+            "result_json",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO tracking_runs({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM tracking_runs WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_tracking_runs(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM tracking_runs
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+

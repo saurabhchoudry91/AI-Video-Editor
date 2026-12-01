@@ -562,3 +562,110 @@ export async function listMotionRenders(
   );
   return data.renders;
 }
+
+/* --- Phase 6: timeline / reference / broll / tracking --- */
+
+export async function createTimeline(
+  projectId: string,
+  name = "Main Timeline",
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/timelines`, {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function listTimelines(
+  projectId: string,
+): Promise<Array<{ id: string; name: string; updated_at: string }>> {
+  const data = await fetchJson<{
+    timelines: Array<{ id: string; name: string; updated_at: string }>;
+  }>(`/projects/${projectId}/timelines`);
+  return data.timelines;
+}
+
+export async function getTimeline(
+  timelineId: string,
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/timelines/${timelineId}`);
+}
+
+export async function timelineOp(
+  timelineId: string,
+  op: string,
+  payload: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/timelines/${timelineId}/op`, {
+    method: "POST",
+    body: JSON.stringify({ op, payload }),
+  });
+}
+
+export async function timelineUndo(
+  timelineId: string,
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/timelines/${timelineId}/undo`, { method: "POST" });
+}
+
+export async function timelineRedo(
+  timelineId: string,
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/timelines/${timelineId}/redo`, { method: "POST" });
+}
+
+export async function analyzeReference(
+  projectId: string,
+  body: { asset_id: string; name?: string; owner_attested: boolean },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/reference/analyze`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listStyleProfiles(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ profiles: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/reference/profiles`,
+  );
+  return data.profiles;
+}
+
+export async function recommendBroll(
+  projectId: string,
+  body: {
+    primary_asset_id?: string;
+    keywords?: string[];
+    licence_type?: string;
+    attribution?: string;
+  },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/broll/recommend`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listBroll(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{
+    suggestions: Array<Record<string, unknown>>;
+  }>(`/projects/${projectId}/broll`);
+  return data.suggestions;
+}
+
+export async function trackingCapabilities(): Promise<Record<string, unknown>> {
+  return fetchJson("/tracking/capabilities");
+}
+
+export async function runTracking(
+  projectId: string,
+  body: { asset_id: string; max_frames?: number },
+): Promise<Record<string, unknown>> {
+  return fetchJson(`/projects/${projectId}/tracking/run`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}

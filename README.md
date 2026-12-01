@@ -2,7 +2,7 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 5 status:** Graphics & Music — ASS/ffmpeg motion previews, user-owned music library (licence attestation), beat sync, procedural SFX, advanced transitions. Remotion scaffold pending. Phases 1–4 preserved.
+**Phase 6 status:** Timeline & B-roll — multitrack editor with undo/redo, reference style profiles, project-only B-roll recommendations, subject tracking hooks. Phases 1–5 preserved.
 
 > Product target is Windows 10/11. Developed on Linux cloud agents today; Windows packaging is Phase 8.
 

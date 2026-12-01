@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -312,6 +312,63 @@ _MIGRATIONS: dict[int, str] = {
     CREATE INDEX IF NOT EXISTS idx_music_project ON music_tracks(project_id);
     CREATE INDEX IF NOT EXISTS idx_sfx_placements_project ON sfx_placements(project_id);
     CREATE INDEX IF NOT EXISTS idx_motion_renders_project ON motion_renders(project_id);
+    """,
+    6: """
+    CREATE TABLE IF NOT EXISTS timelines (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        state_json TEXT NOT NULL,
+        undo_stack_json TEXT NOT NULL DEFAULT '[]',
+        redo_stack_json TEXT NOT NULL DEFAULT '[]',
+        edl_json TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS style_profiles (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        source_asset_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        profile_json TEXT NOT NULL,
+        owner_attested INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (source_asset_id) REFERENCES assets(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS broll_suggestions (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        keyword TEXT,
+        score REAL NOT NULL DEFAULT 0,
+        licence_type TEXT,
+        attribution TEXT,
+        reason TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (asset_id) REFERENCES assets(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS tracking_runs (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        engine TEXT NOT NULL,
+        capability_json TEXT NOT NULL,
+        result_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (asset_id) REFERENCES assets(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_timelines_project ON timelines(project_id);
+    CREATE INDEX IF NOT EXISTS idx_style_profiles_project ON style_profiles(project_id);
+    CREATE INDEX IF NOT EXISTS idx_broll_project ON broll_suggestions(project_id);
+    CREATE INDEX IF NOT EXISTS idx_tracking_project ON tracking_runs(project_id);
     """,
 }
 

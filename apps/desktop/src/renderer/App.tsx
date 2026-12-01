@@ -6,6 +6,7 @@ import { AiDirectorPage } from "@/pages/AiDirectorPage";
 import { AnalysisPage } from "@/pages/AnalysisPage";
 import { AudioPage } from "@/pages/AudioPage";
 import { AutoEditPage } from "@/pages/AutoEditPage";
+import { BrollPage } from "@/pages/BrollPage";
 import { CaptionsPage } from "@/pages/CaptionsPage";
 import { ColourPage } from "@/pages/ColourPage";
 import { ExportPage } from "@/pages/ExportPage";
@@ -16,6 +17,7 @@ import { MotionGraphicsPage } from "@/pages/MotionGraphicsPage";
 import { NewProjectPage } from "@/pages/NewProjectPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StubPage } from "@/pages/StubPage";
+import { TimelinePage } from "@/pages/TimelinePage";
 import { TranscriptionPage } from "@/pages/TranscriptionPage";
 import { TransitionsPage } from "@/pages/TransitionsPage";
 
@@ -35,6 +37,8 @@ const SHELL_ROUTES: Record<string, ReactElement> = {
   "/audio": <AudioPage />,
   "/transitions": <TransitionsPage />,
   "/motion-graphics": <MotionGraphicsPage />,
+  "/timeline": <TimelinePage />,
+  "/broll": <BrollPage />,
 };
 
 export function App() {

@@ -12,9 +12,9 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 5 graphics &amp; music is live: ASS motion previews, user-owned
-          music with licence attestation, sparse SFX, and restrained advanced
-          transitions — on top of Phases 1–4.
+          Phase 6 timeline &amp; B-roll is live: multitrack editor with undo/redo,
+          reference style profiles, project-only B-roll recommendations, and
+          subject tracking hooks — on top of Phases 1–5.
         </p>
         <ul className="list-plain">
           <li>
@@ -32,20 +32,19 @@ export function HomePage() {
       </div>
       <div className="grid-2" style={{ marginTop: "1rem" }}>
         <div className="panel">
-          <h2>Phase 5 workflow</h2>
+          <h2>Phase 6 workflow</h2>
           <p className="muted">
-            Music/SFX → Motion Graphics preview → Transitions beat-sync → Director /
-            Auto Edit.
+            Reference profile → Timeline edit → B-roll recommend → tracking stubs.
           </p>
           <div className="btn-row" style={{ marginTop: "0.85rem" }}>
-            <Link to="/audio" className="btn primary">
-              Music / SFX
+            <Link to="/timeline" className="btn primary">
+              Timeline
             </Link>
-            <Link to="/motion-graphics" className="btn">
-              Motion Graphics
+            <Link to="/analysis" className="btn">
+              Reference
             </Link>
-            <Link to="/transitions" className="btn">
-              Transitions
+            <Link to="/broll" className="btn">
+              B-Roll
             </Link>
             <Link to="/ai-director" className="btn">
               AI Director
@@ -55,8 +54,7 @@ export function HomePage() {
         <div className="panel">
           <h2>Coming next</h2>
           <p className="muted">
-            Phase 6+: Remotion render enablement, live cloud providers, timeline
-            UI, B-roll intelligence.
+            Phase 7+: Remotion enablement, live cloud providers, packaging.
           </p>
         </div>
       </div>
