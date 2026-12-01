@@ -24,6 +24,18 @@
 2. `package-windows.ps1` selects `electron-builder.windows.yml` (checked-in) which points `extraResources` at that staging tree (including `.venv`). It does **not** rewrite YAML with regex — that previously caused `bad indentation of a sequence entry` in CI.
 3. Electron main resolves `resources/api/.venv/Scripts/python.exe` when packaged and sets `AVSP_PACKAGED=1`, `AVSP_DATA_DIR` under `userData`, and `AVSP_FFMPEG_DIR` when `resources/ffmpeg` exists.
 
+### app-builder.exe ENOENT (Windows CI)
+
+electron-builder’s “installing production dependencies” step can run `npm install --production` in a way that **prunes workspace `devDependencies`**, deleting `node_modules/app-builder-bin/win/x64/app-builder.exe` before spawn.
+
+Mitigations in-repo:
+
+- Root `dependencies` pin `electron-builder` + `app-builder-bin` (survive production prune)
+- `apps/desktop/.npmrc` sets `workspaces=false` for child npm installs
+- `npmRebuild: false` in electron-builder configs
+- `package-windows.ps1` verifies/restores `app-builder.exe` before packaging
+- Windows CI job skips npm cache and verifies the binary after `npm install`
+
 **Not chosen yet: PyInstaller / frozen exe** — Whisper / OpenCV / MediaPipe freezes are fragile and larger than a venv copy. Documented as a future option only; do not claim a frozen API binary exists.
 
 ## Honest status on Linux cloud agents

@@ -1,7 +1,7 @@
 # DEVELOPMENT_STATUS — AI Video Studio Pro
 
 **Phase:** 8+ — E2E (#3) + Motorsport polish (#2) on `main` + Windows distribution  
-**Branch:** `cursor/windows-distribution-ab8c` (rebased onto `main` after #2+#3)  
+**Branch:** `cursor/fix-app-builder-enoent-ab8c` (fix on `main` after #1 merge)  
 **Updated:** 2026-12-02 (Asia/Calcutta)  
 **Host:** Linux cloud VM (not Windows)
 
@@ -58,7 +58,7 @@
 
 ## Pending / blockers
 
-- [ ] **Verified Windows installer `.exe` on this agent** — Linux host; no wine claim; use Actions artifact
+- [ ] **Windows NSIS CI green + artifact** — #1 merged with known `app-builder.exe ENOENT`; this branch fixes hoisting/prune
 - [ ] **Code signing / SmartScreen** — requires cert + `CSC_*` secrets (not configured here)
 - [ ] FFmpeg redistributable binaries (licence) — staged at build time, not in git
 - [ ] Optional apt `libEGL` for MediaPipe GLES (OpenCV fallback works)

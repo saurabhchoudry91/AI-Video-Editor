@@ -16,6 +16,10 @@
     "package:windows": "bash scripts/package-windows.sh",
     "package:windows:ps": "powershell -File scripts/package-windows.ps1"
   },
+  "dependencies": {
+    "app-builder-bin": "5.0.0-alpha.10",
+    "electron-builder": "25.1.8"
+  },
   "engines": {
     "node": ">=20"
   }

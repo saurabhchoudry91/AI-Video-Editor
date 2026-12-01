@@ -2,6 +2,8 @@
   "name": "@ai-video-studio-pro/desktop",
   "version": "0.1.0",
   "private": true,
+  "description": "AI Video Studio Pro desktop shell (Electron + React)",
+  "author": "AI Video Studio Pro contributors",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
