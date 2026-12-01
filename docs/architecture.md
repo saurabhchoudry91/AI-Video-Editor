@@ -1,4 +1,4 @@
-# Architecture — AI Video Studio Pro (Phase 2)
+# Architecture — AI Video Studio Pro (Phase 3)
 
 ## Goals
 
@@ -68,6 +68,13 @@ Phase 1 tables retained. Added: asset metadata columns, `job_logs`, `scenes`, `t
 - **Current host:** Linux cloud VM — Windows installer deferred to Phase 8.
 - Heavy Python deps (OpenCV / Faster-Whisper) install into `apps/api/.venv` only.
 
-## Next (Phase 3)
+## Auto Edit layer (Phase 3)
 
-Auto Edit rule engine, captions, transitions, audio mix, colour correction on top of this pipeline.
+1. **Silence detect** → candidate cuts  
+2. **Speech protection** from transcript segments (never remove important speech; flag uncertain)  
+3. **EDL** stored in `edit_decisions`  
+4. **Render** applies colour presets, post-concat loudnorm (−14 LUFS / −1 dBTP), fades, optional music ducking + captions  
+
+## Next (Phase 4)
+
+AI Director, EDL presets, natural-language edit chat.
