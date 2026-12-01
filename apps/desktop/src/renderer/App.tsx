@@ -12,6 +12,7 @@ import { ExportPage } from "@/pages/ExportPage";
 import { HomePage } from "@/pages/HomePage";
 import { ImportPage } from "@/pages/ImportPage";
 import { MediaLibraryPage } from "@/pages/MediaLibraryPage";
+import { MotionGraphicsPage } from "@/pages/MotionGraphicsPage";
 import { NewProjectPage } from "@/pages/NewProjectPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { StubPage } from "@/pages/StubPage";
@@ -33,6 +34,7 @@ const SHELL_ROUTES: Record<string, ReactElement> = {
   "/color": <ColourPage />,
   "/audio": <AudioPage />,
   "/transitions": <TransitionsPage />,
+  "/motion-graphics": <MotionGraphicsPage />,
 };
 
 export function App() {

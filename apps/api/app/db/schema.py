@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -246,6 +246,72 @@ _MIGRATIONS: dict[int, str] = {
     CREATE INDEX IF NOT EXISTS idx_chat_sessions_project ON chat_sessions(project_id);
     CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_messages(session_id);
     CREATE INDEX IF NOT EXISTS idx_edit_plans_project ON edit_plans(project_id);
+    """,
+    5: """
+    CREATE TABLE IF NOT EXISTS music_tracks (
+        id TEXT PRIMARY KEY,
+        project_id TEXT,
+        path TEXT NOT NULL,
+        title TEXT,
+        artist TEXT,
+        mood TEXT,
+        tempo_bpm REAL,
+        duration_ms INTEGER,
+        licence_type TEXT NOT NULL,
+        licence_notes TEXT,
+        owner_attested INTEGER NOT NULL DEFAULT 0,
+        beat_map_json TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS sfx_assets (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        path TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        licence TEXT NOT NULL DEFAULT 'MIT',
+        default_volume REAL NOT NULL DEFAULT 0.35,
+        created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sfx_placements (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        sfx_id TEXT NOT NULL,
+        at_ms INTEGER NOT NULL,
+        volume REAL NOT NULL DEFAULT 0.35,
+        fade_in_ms INTEGER NOT NULL DEFAULT 20,
+        fade_out_ms INTEGER NOT NULL DEFAULT 80,
+        reason TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (sfx_id) REFERENCES sfx_assets(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS motion_templates (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        engine TEXT NOT NULL,
+        definition_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS motion_renders (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        template_id TEXT,
+        output_path TEXT NOT NULL,
+        preview_path TEXT,
+        params_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_music_project ON music_tracks(project_id);
+    CREATE INDEX IF NOT EXISTS idx_sfx_placements_project ON sfx_placements(project_id);
+    CREATE INDEX IF NOT EXISTS idx_motion_renders_project ON motion_renders(project_id);
     """,
 }
 

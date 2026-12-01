@@ -106,7 +106,7 @@ export const APP_PAGES: AppPage[] = [
     path: "/audio",
     label: "Audio",
     group: "Polish",
-    description: "Mix, ducking, music sync, and loudness.",
+    description: "Loudness, user-owned music library, and sparse SFX.",
     status: "shell",
   },
   {
@@ -122,7 +122,7 @@ export const APP_PAGES: AppPage[] = [
     path: "/transitions",
     label: "Transitions",
     group: "Polish",
-    description: "Cuts, dissolves, and motion transitions.",
+    description: "Cuts, whip/blur/fade variants, and beat-sync.",
     status: "shell",
   },
   {
@@ -131,7 +131,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Motion Graphics",
     group: "Polish",
     description: "Titles, lower-thirds, and motion templates.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "broll",

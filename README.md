@@ -2,7 +2,7 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 4 status:** AI Director — structured EDL, presets, offline rule-based planning, chat patches with undo/redo, provider consent stubs. Phases 1–3 preserved.
+**Phase 5 status:** Graphics & Music — ASS/ffmpeg motion previews, user-owned music library (licence attestation), beat sync, procedural SFX, advanced transitions. Remotion scaffold pending. Phases 1–4 preserved.
 
 > Product target is Windows 10/11. Developed on Linux cloud agents today; Windows packaging is Phase 8.
 
@@ -37,6 +37,7 @@ curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/export \
 
 - `apps/desktop` — Electron + React UI
 - `apps/api` — FastAPI local control plane
+- `apps/motion-graphics` — Remotion composition scaffold (render pending)
 - `docs/architecture.md` — system design
 - `DEVELOPMENT_STATUS.md` — completed / pending / blockers
 - `data/` — SQLite DB, proxies, exports (gitignored)

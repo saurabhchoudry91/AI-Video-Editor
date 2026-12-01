@@ -1,0 +1,9 @@
+{
+  "name": "@avsp/motion-graphics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Remotion compositions scaffold — render pending; ASS/ffmpeg used in Phase 5",
+  "scripts": {
+    "note": "echo 'Remotion render pending — use API motion preview (ASS/ffmpeg)'"
+  }
+}

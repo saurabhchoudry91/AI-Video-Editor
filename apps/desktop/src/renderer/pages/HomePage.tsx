@@ -12,9 +12,9 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 4 AI Director is live: structured EDL plans, presets, offline
-          rule-based orchestration, and chat patches with undo/redo — on top of
-          Phases 1–3.
+          Phase 5 graphics &amp; music is live: ASS motion previews, user-owned
+          music with licence attestation, sparse SFX, and restrained advanced
+          transitions — on top of Phases 1–4.
         </p>
         <ul className="list-plain">
           <li>
@@ -32,27 +32,31 @@ export function HomePage() {
       </div>
       <div className="grid-2" style={{ marginTop: "1rem" }}>
         <div className="panel">
-          <h2>Phase 4 workflow</h2>
-          <p className="muted">Import → AI Director plan → chat refine → materialize/render.</p>
+          <h2>Phase 5 workflow</h2>
+          <p className="muted">
+            Music/SFX → Motion Graphics preview → Transitions beat-sync → Director /
+            Auto Edit.
+          </p>
           <div className="btn-row" style={{ marginTop: "0.85rem" }}>
-            <Link to="/ai-director" className="btn primary">
+            <Link to="/audio" className="btn primary">
+              Music / SFX
+            </Link>
+            <Link to="/motion-graphics" className="btn">
+              Motion Graphics
+            </Link>
+            <Link to="/transitions" className="btn">
+              Transitions
+            </Link>
+            <Link to="/ai-director" className="btn">
               AI Director
-            </Link>
-            <Link to="/auto-edit" className="btn">
-              Auto Edit
-            </Link>
-            <Link to="/settings" className="btn">
-              Providers
-            </Link>
-            <Link to="/import" className="btn">
-              Import
             </Link>
           </div>
         </div>
         <div className="panel">
           <h2>Coming next</h2>
           <p className="muted">
-            Phase 5: motion graphics depth, music sync, advanced transitions.
+            Phase 6+: Remotion render enablement, live cloud providers, timeline
+            UI, B-roll intelligence.
           </p>
         </div>
       </div>

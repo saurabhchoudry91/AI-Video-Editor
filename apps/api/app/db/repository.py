@@ -675,3 +675,181 @@ class StudioRepo:
             conn.commit()
         return self.get_edit_plan(plan_id)
 
+    # --- Phase 5: music / sfx / motion ---
+    def insert_music_track(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "path",
+            "title",
+            "artist",
+            "mood",
+            "tempo_bpm",
+            "duration_ms",
+            "licence_type",
+            "licence_notes",
+            "owner_attested",
+            "beat_map_json",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO music_tracks({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_music_track(data["id"])  # type: ignore[return-value]
+
+    def get_music_track(self, track_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM music_tracks WHERE id = ?", (track_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_music_tracks(self, project_id: str | None = None) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            if project_id:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM music_tracks
+                    WHERE project_id IS NULL OR project_id = ?
+                    ORDER BY created_at DESC
+                    """,
+                    (project_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM music_tracks ORDER BY created_at DESC"
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_sfx_asset(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "slug",
+            "path",
+            "kind",
+            "licence",
+            "default_volume",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO sfx_assets({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_sfx_by_slug(data["slug"])  # type: ignore[return-value]
+
+    def get_sfx_by_slug(self, slug: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM sfx_assets WHERE slug = ?", (slug,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_sfx_assets(self) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM sfx_assets ORDER BY kind, slug"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_sfx_placement(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "sfx_id",
+            "at_ms",
+            "volume",
+            "fade_in_ms",
+            "fade_out_ms",
+            "reason",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO sfx_placements({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM sfx_placements WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_sfx_placements(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM sfx_placements
+                WHERE project_id = ?
+                ORDER BY at_ms ASC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_motion_template(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = ["id", "slug", "name", "engine", "definition_json", "created_at"]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO motion_templates({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_motion_template_by_slug(data["slug"])  # type: ignore[return-value]
+
+    def get_motion_template_by_slug(self, slug: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM motion_templates WHERE slug = ?", (slug,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_motion_templates(self) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM motion_templates ORDER BY name"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_motion_render(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "template_id",
+            "output_path",
+            "preview_path",
+            "params_json",
+            "created_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO motion_renders({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM motion_renders WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_motion_renders(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM motion_renders
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+

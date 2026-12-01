@@ -426,3 +426,139 @@ export async function setProviderFlags(
     body: JSON.stringify(body),
   });
 }
+
+/* --- Phase 5: music / SFX / motion / transitions --- */
+
+export async function fetchMusicStatus(): Promise<Record<string, unknown>> {
+  return fetchJson("/music/status");
+}
+
+export async function listMusicTracks(
+  projectId?: string | null,
+): Promise<Array<Record<string, unknown>>> {
+  const q = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
+  const data = await fetchJson<{ tracks: Array<Record<string, unknown>> }>(
+    `/music/tracks${q}`,
+  );
+  return data.tracks;
+}
+
+export async function importMusicTrack(body: {
+  path: string;
+  licence_type: string;
+  licence_notes?: string;
+  owner_attested: boolean;
+  title?: string;
+  artist?: string;
+  mood?: string;
+  project_id?: string | null;
+}): Promise<{ track: Record<string, unknown> }> {
+  return fetchJson("/music/import", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function recommendMusic(params: {
+  project_id?: string | null;
+  preset_id?: string | null;
+  mood?: string | null;
+}): Promise<Array<Record<string, unknown>>> {
+  const sp = new URLSearchParams();
+  if (params.project_id) sp.set("project_id", params.project_id);
+  if (params.preset_id) sp.set("preset_id", params.preset_id);
+  if (params.mood) sp.set("mood", params.mood);
+  const q = sp.toString() ? `?${sp}` : "";
+  const data = await fetchJson<{ tracks: Array<Record<string, unknown>> }>(
+    `/music/recommend${q}`,
+  );
+  return data.tracks;
+}
+
+export async function beatSyncCuts(body: {
+  cut_times_ms: number[];
+  music_track_id?: string;
+  beats?: Array<{ time_ms: number; index?: number }>;
+  montage?: boolean;
+  transition_kind?: string;
+  intensity?: string;
+  max_snap_ms?: number;
+}): Promise<{
+  snapped_cuts: Array<{ time_ms: number; snapped: boolean }>;
+  transitions: Array<Record<string, unknown>>;
+}> {
+  return fetchJson("/music/beat-sync", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listSfxAssets(): Promise<{
+  assets: Array<Record<string, unknown>>;
+  licence_note: string;
+}> {
+  return fetchJson("/sfx");
+}
+
+export async function planSfx(
+  projectId: string,
+  body: { transition_times_ms: number[]; intensity?: string },
+): Promise<{ placements: Array<Record<string, unknown>> }> {
+  return fetchJson(`/projects/${projectId}/sfx/plan`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listSfxPlacements(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ placements: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/sfx/placements`,
+  );
+  return data.placements;
+}
+
+export async function fetchTransitionCatalog(): Promise<{
+  transitions: Array<Record<string, unknown>>;
+  default_intensity: string;
+  note: string;
+}> {
+  return fetchJson("/transitions/catalog");
+}
+
+export async function listMotionTemplates(): Promise<{
+  templates: Array<Record<string, unknown>>;
+  remotion: Record<string, unknown>;
+}> {
+  return fetchJson("/motion/templates");
+}
+
+export async function previewMotionGraphics(
+  projectId: string,
+  body: {
+    title?: string;
+    lower_third?: string;
+    end_card?: string;
+    style?: string;
+    duration_s?: number;
+  },
+): Promise<{
+  render: { id: string; preview_path: string };
+  plan: Record<string, unknown>;
+  remotion: Record<string, unknown>;
+}> {
+  return fetchJson(`/projects/${projectId}/motion/preview`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listMotionRenders(
+  projectId: string,
+): Promise<Array<Record<string, unknown>>> {
+  const data = await fetchJson<{ renders: Array<Record<string, unknown>> }>(
+    `/projects/${projectId}/motion/renders`,
+  );
+  return data.renders;
+}
