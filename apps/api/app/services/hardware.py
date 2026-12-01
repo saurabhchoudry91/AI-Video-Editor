@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import os
 import platform
 import shutil
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import psutil
+
+from app.services.subprocess_util import resolve_binary
 
 
 def _run_capture(args: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
@@ -29,7 +33,7 @@ def _run_capture(args: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
 
 
 def _ffmpeg_info(binary: str) -> dict[str, Any]:
-    path = shutil.which(binary)
+    path = resolve_binary(binary)
     if not path:
         return {"available": False, "path": None, "version": None}
     code, out, _err = _run_capture([path, "-version"])
@@ -37,6 +41,26 @@ def _ffmpeg_info(binary: str) -> dict[str, Any]:
     if code == 0 and out:
         version = out.splitlines()[0]
     return {"available": code == 0, "path": path, "version": version}
+
+
+def _disk_root() -> str:
+    """Pick a filesystem root that works on Windows and POSIX."""
+    override = os.environ.get("AVSP_DISK_PATH")
+    if override:
+        return override
+    if platform.system() == "Windows":
+        # Prefer the drive hosting the data directory when available.
+        try:
+            from app import config as app_config
+
+            drive = Path(app_config.DATA_DIR).resolve().drive
+            if drive:
+                return f"{drive}\\"
+        except Exception:  # noqa: BLE001 — fall back below
+            pass
+        system_drive = os.environ.get("SystemDrive", "C:")
+        return f"{system_drive}\\"
+    return "/"
 
 
 def _gpu_info() -> list[dict[str, Any]]:
@@ -83,12 +107,47 @@ def _gpu_info() -> list[dict[str, Any]]:
                         }
                     )
 
+    # Windows CIM / PowerShell probe (best-effort; never shell=True)
+    if platform.system() == "Windows" and not gpus and shutil.which("powershell"):
+        code, out, _err = _run_capture(
+            [
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                "Get-CimInstance Win32_VideoController | "
+                "Select-Object -ExpandProperty Name",
+            ],
+            timeout=8.0,
+        )
+        if code == 0 and out:
+            for line in out.splitlines():
+                name = line.strip()
+                if not name:
+                    continue
+                vendor = "unknown"
+                lower = name.lower()
+                if "nvidia" in lower:
+                    vendor = "nvidia"
+                elif "amd" in lower or "radeon" in lower:
+                    vendor = "amd"
+                elif "intel" in lower:
+                    vendor = "intel"
+                gpus.append(
+                    {
+                        "vendor": vendor,
+                        "name": name,
+                        "memory_mb": None,
+                        "driver": None,
+                    }
+                )
+
     return gpus
 
 
 def detect_hardware() -> dict[str, Any]:
     mem = psutil.virtual_memory()
-    disk = psutil.disk_usage("/")
+    disk_path = _disk_root()
+    disk = psutil.disk_usage(disk_path)
     cpu_freq = psutil.cpu_freq()
 
     return {
@@ -110,7 +169,7 @@ def detect_hardware() -> dict[str, Any]:
             "used_percent": mem.percent,
         },
         "disk": {
-            "path": "/",
+            "path": disk_path,
             "total_bytes": disk.total,
             "free_bytes": disk.free,
             "used_percent": round((disk.used / disk.total) * 100, 1) if disk.total else None,

@@ -871,6 +871,28 @@ export async function listPublishPackages(
   return data.packages;
 }
 
+export interface FirstLaunchDiagnostics {
+  ok: boolean;
+  status: "pass" | "warn" | "fail" | string;
+  summary: string;
+  checks: Record<
+    string,
+    {
+      id?: string;
+      status: string;
+      message?: string;
+      [key: string]: unknown;
+    }
+  >;
+  recommendations: string[];
+  runtime?: Record<string, unknown>;
+  hardware?: HardwareResponse;
+}
+
+export async function firstLaunchDiagnostics(): Promise<FirstLaunchDiagnostics> {
+  return fetchJson<FirstLaunchDiagnostics>("/diagnostics/first-launch");
+}
+
 export async function optimizeDiagnostics(): Promise<Record<string, unknown>> {
   return fetchJson("/optimize/diagnostics");
 }

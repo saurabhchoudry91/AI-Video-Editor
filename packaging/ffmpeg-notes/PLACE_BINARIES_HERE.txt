@@ -1,0 +1,3 @@
+Place ffmpeg.exe and ffprobe.exe in this folder before Windows packaging.
+See README.md in this directory. Without these files the installed app falls
+back to PATH; first-launch diagnostics will report a fail if neither works.

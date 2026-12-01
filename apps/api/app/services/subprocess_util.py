@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
+import platform
 import shutil
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Sequence
 
 
@@ -17,6 +20,31 @@ class CommandResult:
 
 def which(binary: str) -> str | None:
     return shutil.which(binary)
+
+
+def resolve_binary(name: str) -> str | None:
+    """Resolve ffmpeg/ffprobe (and peers) via env override, bundle dir, then PATH.
+
+    Windows packaged installs set ``AVSP_FFMPEG_DIR`` to ``resources/ffmpeg``.
+    Explicit ``AVSP_FFMPEG_PATH`` / ``AVSP_FFPROBE_PATH`` win when set.
+    """
+    env_key = {
+        "ffmpeg": "AVSP_FFMPEG_PATH",
+        "ffprobe": "AVSP_FFPROBE_PATH",
+    }.get(name)
+    if env_key:
+        override = os.environ.get(env_key)
+        if override and Path(override).exists():
+            return override
+
+    ffmpeg_dir = os.environ.get("AVSP_FFMPEG_DIR")
+    if ffmpeg_dir:
+        win = platform.system() == "Windows"
+        candidate = Path(ffmpeg_dir) / (f"{name}.exe" if win else name)
+        if candidate.exists():
+            return str(candidate)
+
+    return which(name)
 
 
 def run_argv(
@@ -54,7 +82,9 @@ def run_argv(
 
 
 def require_binary(name: str) -> str:
-    path = which(name)
+    path = resolve_binary(name)
     if not path:
-        raise RuntimeError(f"Required binary not found on PATH: {name}")
+        raise RuntimeError(
+            f"Required binary not found on PATH or AVSP_FFMPEG_DIR: {name}"
+        )
     return path

@@ -1,7 +1,7 @@
 # DEVELOPMENT_STATUS — AI Video Studio Pro
 
-**Phase:** 8 + e2e audit + Motorsport preset polish  
-**Branch:** `cursor/motorsport-preset-polish-1c49`  
+**Phase:** 8+ — E2E (#3) + Motorsport polish (#2) on `main` + Windows distribution  
+**Branch:** `cursor/windows-distribution-ab8c` (rebased onto `main` after #2+#3)  
 **Updated:** 2026-12-02 (Asia/Calcutta)  
 **Host:** Linux cloud VM (not Windows)
 
@@ -10,14 +10,15 @@
 | Item | Result |
 |------|--------|
 | Sibling editorial worktree | Left intact |
-| Windows NSIS signed .exe | **Not produced on this Linux host** — config + scripts shipped; **BLOCKER: Windows/CI + signing certs** |
+| Windows NSIS signed .exe | **Not produced on this Linux host** — packaging config + CI workflow shipped; **BLOCKER: wait for `windows-latest` CI artifact (unsigned unless CSC secrets)** |
+| Self-hosted Windows worker | None connected |
 
 ## Completed — Phases 1–8 (preserved)
 
 - Foundation through QA/publish/packaging remain green under full `./scripts/test.sh`
 - Phase 7 motorsport / multicam / user telemetry pipelines unchanged in contract
 
-## Completed — E2E audit hardening (merged to main)
+## Completed — E2E audit hardening (merged to main via #3)
 
 - [x] Catalog of stubs / partials / blockers (user-facing audit doc in project store)
 - [x] Projects page (list / open / rename) — was full-page stub
@@ -29,7 +30,7 @@
 - [x] `scripts/e2e-media-smoke.sh` — import → scenes → export → auto-edit → motion → QA
 - [x] Real sample MP4s rendered and verified (ffprobe + decode)
 
-## Completed — Motorsport / Automotive preset polish (this branch)
+## Completed — Motorsport / Automotive preset polish (merged to main via #2)
 
 - [x] Strengthened **Automotive Cinematic**, **Motorsport Highlight**, **Motorsport Cinematic** presets (pace, transitions, Rec.709 colour, engine-first audio, captions/graphics density, export defaults)
 - [x] Engine/exhaust priority mix policy; music ducks under vehicle audio; beat-sync montage without drowning exhaust
@@ -42,9 +43,24 @@
 - [x] Tests for presets, engine-first mix, telemetry-requires-data, speed ramp config
 - [x] Full suite green
 
+## Completed — Windows distribution (this branch)
+
+- [x] Production desktop build path (`npm run build --workspace=apps/desktop`) wired into packaging scripts
+- [x] Python **bundled venv** strategy documented + `scripts/windows/prepare-api-bundle.ps1` (PyInstaller deferred)
+- [x] electron-builder NSIS: icons, installer.nsh, extraResources for API + ffmpeg notes
+- [x] Dedicated `electron-builder.windows.yml` for staging API+venv (avoids broken YAML rewrite)
+- [x] Electron packaged path resolution (API venv, `AVSP_FFMPEG_DIR`, userData)
+- [x] First-launch diagnostics module + `GET /diagnostics/first-launch` + Settings UI
+- [x] Windows disk root + GPU CIM probe; FFmpeg resolve via env / bundle dir / PATH
+- [x] GitHub Actions `windows-installer.yml` (`windows-latest` artifact upload)
+- [x] Docs: `docs/packaging-windows.md`, store `docs/windows-distribution.md`
+- [x] Tests for first-launch diagnostics + binary resolution
+
 ## Pending / blockers
 
-- [ ] **Signed Windows installer artifact** — requires Windows 10/11 (or CI) + optional code-signing cert (`docs/packaging-windows.md`)
+- [ ] **Verified Windows installer `.exe` on this agent** — Linux host; no wine claim; use Actions artifact
+- [ ] **Code signing / SmartScreen** — requires cert + `CSC_*` secrets (not configured here)
+- [ ] FFmpeg redistributable binaries (licence) — staged at build time, not in git
 - [ ] Optional apt `libEGL` for MediaPipe GLES (OpenCV fallback works)
 - [ ] Optional apt `python3.12-venv` (uv workaround used)
 - [ ] Live cloud provider strategy execution (still consent-gated stubs)
@@ -58,6 +74,7 @@
 - QA black/freeze and caption safe-area are sampled heuristics — creative review still needed
 - Auto-fix records suggestions; it does not mutate the export file in place
 - Linux packaging script exits with BLOCKER rather than claiming a fake .exe
+- Bundled Windows venv will make the installer large
 - Punch-in / reframe are confidence-gated plan hooks (not a full finished composite pass)
 - Telemetry numbers are never fabricated — missing overlays stay labeled unavailable
 
@@ -68,8 +85,9 @@
 SAMPLE_DIR=/path/to/samples ./scripts/e2e-media-smoke.sh
 ```
 
-Latest (this branch before rebase): **API 52 passed**, **desktop Vitest 3 passed**.  
-Main (E2E audit): **API 51 passed**, **desktop Vitest 3 passed**, **e2e media smoke verified**.
+Latest after rebase onto `main` (#2+#3): run `./scripts/test.sh` on this branch.  
+Production desktop build: **ok**.  
+`./scripts/package-windows.sh`: exits **BLOCKER** (no `.exe` claimed).
 
 ## Docs
 
@@ -77,3 +95,4 @@ Main (E2E audit): **API 51 passed**, **desktop Vitest 3 passed**, **e2e media sm
 - `docs/troubleshooting.md`
 - `docs/packaging-windows.md`
 - `docs/architecture.md`
+- Project store: `docs/windows-distribution.md`

@@ -5,6 +5,13 @@ interface AvspBridge {
   apiBaseUrl: string;
   version: string;
   openMediaFiles?: () => Promise<string[]>;
+  getPaths?: () => Promise<{
+    packaged: boolean;
+    resourceRoot: string;
+    apiRoot: string;
+    apiPython: string;
+    ffmpegDir: string | null;
+  }>;
 }
 
 interface Window {

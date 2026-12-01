@@ -12,7 +12,9 @@
     "test:desktop": "npm run test --workspace=apps/desktop",
     "test:api": "cd apps/api && .venv/bin/pytest -q",
     "test": "npm run test:api && npm run test:desktop",
-    "dev:api": "cd apps/api && .venv/bin/python -m app.main"
+    "dev:api": "cd apps/api && .venv/bin/python -m app.main",
+    "package:windows": "bash scripts/package-windows.sh",
+    "package:windows:ps": "powershell -File scripts/package-windows.ps1"
   },
   "engines": {
     "node": ">=20"

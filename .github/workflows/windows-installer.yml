@@ -1,0 +1,112 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - cursor/windows-distribution-ab8c
+      - windows-distribution
+    paths:
+      - "apps/desktop/**"
+      - "apps/api/**"
+      - "packaging/**"
+      - "scripts/**"
+      - ".github/workflows/windows-installer.yml"
+      - "package.json"
+      - "package-lock.json"
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "apps/api/**"
+      - "packaging/**"
+      - "scripts/**"
+      - ".github/workflows/windows-installer.yml"
+
+jobs:
+  test-linux:
+    name: API + desktop tests (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Bootstrap
+        run: |
+          npm install
+          python -m venv apps/api/.venv
+          apps/api/.venv/bin/pip install -r apps/api/requirements.txt
+      - name: Test
+        run: ./scripts/test.sh
+
+  windows-nsis:
+    name: Build NSIS installer (windows-latest)
+    runs-on: windows-latest
+    needs: test-linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg (Chocolatey)
+        run: choco install ffmpeg -y
+        continue-on-error: true
+
+      - name: Stage FFmpeg into packaging folder when available
+        shell: pwsh
+        run: |
+          $ff = (Get-Command ffmpeg -ErrorAction SilentlyContinue)?.Source
+          $fp = (Get-Command ffprobe -ErrorAction SilentlyContinue)?.Source
+          if ($ff -and $fp) {
+            $dest = "packaging/ffmpeg-notes"
+            Copy-Item $ff (Join-Path $dest "ffmpeg.exe") -Force
+            Copy-Item $fp (Join-Path $dest "ffprobe.exe") -Force
+            Write-Host "Staged FFmpeg from PATH into $dest"
+          } else {
+            Write-Host "WARNING: ffmpeg not on PATH after choco — installer will rely on runtime PATH"
+          }
+
+      - name: Package Windows installer
+        shell: pwsh
+        run: .\scripts\package-windows.ps1
+        env:
+          # Unsigned by default — set CSC_LINK / CSC_KEY_PASSWORD secrets to sign.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Upload NSIS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-nsis-installer
+          path: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.yml
+            apps/desktop/release/latest*.yml
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summarize artifact status
+        shell: pwsh
+        run: |
+          $exes = Get-ChildItem apps/desktop/release -Filter *.exe -ErrorAction SilentlyContinue
+          if (-not $exes) {
+            Write-Host "BLOCKER: No .exe produced. Check electron-builder logs above."
+            exit 1
+          }
+          foreach ($e in $exes) {
+            Write-Host "Artifact: $($e.FullName) size=$($e.Length)"
+          }
+          Write-Host "Signing: NOT claimed unless CSC_* secrets were configured."

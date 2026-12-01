@@ -2,7 +2,7 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Status:** Phases 1–8 on `main`, plus e2e audit hardening (Projects + Preview pages, media stream APIs, verified render smoke). A signed Windows `.exe` is **not** claimed from Linux agents — see `docs/packaging-windows.md`.
+**Status:** Phases 1–8 on `main`, plus e2e audit hardening (#3) and Motorsport/Automotive preset polish (#2). **Windows distribution** (NSIS config, bundled-venv packaging, first-launch diagnostics, Actions `windows-latest` workflow) ships on the packaging branch. A signed Windows `.exe` is **not** claimed from Linux agents — download the CI artifact after a green run (unsigned unless CSC secrets). See `docs/packaging-windows.md`.
 
 > Product target is Windows 10/11. Developed on Linux cloud agents today.
 
@@ -47,8 +47,11 @@ curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/export \
 | Motorsport mode + multicam + user telemetry | Done |
 | QA engine + publish text drafts | Done |
 | Cache diagnostics / safe cleanup | Done |
-| Windows NSIS electron-builder config + scripts | Done |
-| Signed Windows installer binary | **BLOCKER: Windows/CI + signing** |
+| Windows NSIS electron-builder config + scripts + icons | Done |
+| First-launch diagnostics (`/diagnostics/first-launch`) | Done |
+| GitHub Actions windows-latest installer workflow | Done |
+| Windows installer binary (CI artifact) | Build via Actions — **not produced on Linux agents** |
+| Signed Windows installer | **BLOCKER: CSC cert / secrets** |
 
 ## Layout
 
@@ -57,10 +60,13 @@ curl -s -X POST http://127.0.0.1:8787/projects/<PROJECT_ID>/export \
 - `apps/motion-graphics` — Remotion composition scaffold (render pending)
 - `docs/user-guide.md` — end-user workflow
 - `docs/troubleshooting.md` — common failures
-- `docs/packaging-windows.md` — installer honesty / BLOCKER
+- `docs/packaging-windows.md` — installer honesty / CI download / BLOCKER
 - `docs/architecture.md` — system design
 - `DEVELOPMENT_STATUS.md` — completed / pending / blockers
 - `scripts/package-windows.ps1` / `scripts/package-windows.sh` — packaging entrypoints
+- `scripts/windows/prepare-api-bundle.ps1` — Windows API venv staging
+- `.github/workflows/windows-installer.yml` — NSIS CI artifact
+- `packaging/ffmpeg-notes/` — FFmpeg drop-in notes (binaries not in git)
 - `data/` — SQLite DB, proxies, exports (gitignored)
 
 ## Requirements (dev machine)

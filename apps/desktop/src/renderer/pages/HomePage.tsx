@@ -56,9 +56,10 @@ export function HomePage() {
         <div className="panel">
           <h2>Packaging note</h2>
           <p className="muted">
-            Windows NSIS config ships in-repo. A signed .exe is not produced on this
-            Linux host — build on Windows / CI via{" "}
-            <span className="mono">scripts/package-windows.*</span>.
+            Windows NSIS + GitHub Actions <span className="mono">windows-latest</span>{" "}
+            workflow ship in-repo. Download the CI artifact after the workflow
+            succeeds — a signed .exe is not claimed unless CSC secrets were set.
+            See Settings → First-launch diagnostics after install.
           </p>
         </div>
       </div>

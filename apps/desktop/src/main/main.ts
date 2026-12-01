@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 
 const API_HOST = "127.0.0.1";
@@ -8,39 +9,89 @@ const API_PORT = "8787";
 let mainWindow: BrowserWindow | null = null;
 let apiProcess: ChildProcessWithoutNullStreams | null = null;
 
-function repoRoot(): string {
+function isPackaged(): boolean {
+  return app.isPackaged;
+}
+
+/** Dev: monorepo root. Packaged: resources/ beside the Electron binary. */
+function resourceRoot(): string {
+  if (isPackaged()) {
+    return process.resourcesPath;
+  }
+  // dist-electron/main.js → apps/desktop → repo root
   return path.resolve(__dirname, "../../..");
 }
 
+function apiRoot(): string {
+  if (isPackaged()) {
+    return path.join(process.resourcesPath, "api");
+  }
+  return path.join(resourceRoot(), "apps", "api");
+}
+
 function apiPython(): string {
-  const root = repoRoot();
   const win = process.platform === "win32";
-  return path.join(
-    root,
-    "apps",
-    "api",
-    ".venv",
-    win ? "Scripts" : "bin",
-    win ? "python.exe" : "python",
+  const candidates = [
+    path.join(
+      apiRoot(),
+      ".venv",
+      win ? "Scripts" : "bin",
+      win ? "python.exe" : "python",
+    ),
+    // Frozen / alternate layout (optional future PyInstaller drop-in)
+    path.join(apiRoot(), win ? "runtime" : "runtime", win ? "python.exe" : "bin/python"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return candidates[0];
+}
+
+function ffmpegDir(): string | undefined {
+  const bundled = path.join(
+    isPackaged() ? process.resourcesPath : path.join(resourceRoot(), "packaging"),
+    "ffmpeg",
   );
+  if (fs.existsSync(bundled)) return bundled;
+  return undefined;
 }
 
 function startLocalApi(): void {
   if (apiProcess) return;
 
   const python = apiPython();
-  const cwd = path.join(repoRoot(), "apps", "api");
+  const cwd = apiRoot();
+  const ffDir = ffmpegDir();
+
+  if (!fs.existsSync(python)) {
+    console.error(
+      `[api] Python runtime missing at ${python}. ` +
+        "Run bootstrap / package-windows so the API venv is present.",
+    );
+  }
+
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    AVSP_API_HOST: API_HOST,
+    AVSP_API_PORT: API_PORT,
+    AVSP_PACKAGED: isPackaged() ? "1" : "0",
+  };
+  if (ffDir) {
+    env.AVSP_FFMPEG_DIR = ffDir;
+  }
+  if (isPackaged()) {
+    // Prefer a user-writable data dir next to the exe / under AppData later.
+    const userData = app.getPath("userData");
+    env.AVSP_DATA_DIR = path.join(userData, "data");
+    env.AVSP_DB_PATH = path.join(userData, "data", "studio.db");
+  }
 
   apiProcess = spawn(
     python,
     ["-m", "uvicorn", "app.main:app", "--host", API_HOST, "--port", API_PORT],
     {
       cwd,
-      env: {
-        ...process.env,
-        AVSP_API_HOST: API_HOST,
-        AVSP_API_PORT: API_PORT,
-      },
+      env,
       stdio: "pipe",
       shell: false,
       windowsHide: true,
@@ -117,6 +168,14 @@ function registerIpc(): void {
       : await dialog.showOpenDialog(options);
     return result.canceled ? [] : result.filePaths;
   });
+
+  ipcMain.handle("avsp:get-paths", () => ({
+    packaged: isPackaged(),
+    resourceRoot: resourceRoot(),
+    apiRoot: apiRoot(),
+    apiPython: apiPython(),
+    ffmpegDir: ffmpegDir() ?? null,
+  }));
 }
 
 async function createWindow(): Promise<void> {

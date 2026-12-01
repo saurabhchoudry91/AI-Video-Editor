@@ -1,0 +1,51 @@
+# Windows CI / package-windows.ps1 config.
+# Uses packaging/staging/api (includes .venv). Do not regex-edit the base YAML —
+# a previous PowerShell strip of the !.venv filter left broken indentation.
+appId: com.aivideostudiopro.app
+productName: AI Video Studio Pro
+copyright: Copyright © AI Video Studio Pro contributors
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+extraResources:
+  - from: ../../packaging/staging/api
+    to: api
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+      - "!**/.pytest_cache/**"
+      - "!tests/**"
+  - from: ../../packaging/ffmpeg-notes
+    to: ffmpeg
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: "${productName}-Setup-${version}.${ext}"
+  signingHashAlgorithms: []
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: AI Video Studio Pro
+  license: ../../docs/LICENSE-PLACEHOLDER.txt
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  include: build/installer.nsh
+linux:
+  target:
+    - AppImage
+  category: Video
+  icon: build/icon.png
+mac:
+  target:
+    - dmg
+  category: public.app-category.video
+  icon: build/icon.png
