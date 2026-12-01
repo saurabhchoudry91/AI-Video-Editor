@@ -21,6 +21,8 @@ COLOUR_PRESETS: dict[str, dict[str, Any]] = {
         "temperature": 6500,
         "strength": 0.0,
         "protects_skin": True,
+        "colour_space": "rec709",
+        "log_conversion": False,
         "ffmpeg_vf": None,
     },
     "natural": {
@@ -33,6 +35,8 @@ COLOUR_PRESETS: dict[str, dict[str, Any]] = {
         "temperature": 6200,
         "strength": 0.35,
         "protects_skin": True,
+        "colour_space": "rec709",
+        "log_conversion": False,
         "ffmpeg_vf": (
             "eq=contrast=1.06:saturation=1.04:brightness=0.01,"
             "colorbalance=rs=0.02:gs=0.0:bs=-0.015:rm=0.01:bm=-0.01"
@@ -48,6 +52,8 @@ COLOUR_PRESETS: dict[str, dict[str, Any]] = {
         "temperature": 5800,
         "strength": 0.45,
         "protects_skin": True,
+        "colour_space": "rec709",
+        "log_conversion": False,
         "ffmpeg_vf": (
             "eq=contrast=1.08:saturation=0.96:gamma=1.02,"
             "colorbalance=rs=0.03:bs=-0.04:rm=0.015:bm=-0.02:rh=0.02:bh=-0.015"
@@ -63,6 +69,8 @@ COLOUR_PRESETS: dict[str, dict[str, Any]] = {
         "temperature": 7500,
         "strength": 0.3,
         "protects_skin": True,
+        "colour_space": "rec709",
+        "log_conversion": False,
         "ffmpeg_vf": None,
     },
     "warm": {
@@ -75,7 +83,51 @@ COLOUR_PRESETS: dict[str, dict[str, Any]] = {
         "temperature": 5200,
         "strength": 0.3,
         "protects_skin": True,
+        "colour_space": "rec709",
+        "log_conversion": False,
         "ffmpeg_vf": None,
+    },
+    # Automotive / motorsport grades — Rec.709 display-referred only.
+    # Never apply unknown log→Rec.709 conversions; treat sources as Rec.709/sRGB.
+    "automotive_rec709": {
+        "id": "automotive_rec709",
+        "label": "Automotive Cinematic (Rec.709)",
+        "description": (
+            "Display-referred Rec.709 cinematic grade for cars/bikes — "
+            "restrained contrast, warm metal highlights; no log conversion."
+        ),
+        "brightness": -0.02,
+        "contrast": 1.14,
+        "saturation": 0.94,
+        "temperature": 5600,
+        "strength": 0.5,
+        "protects_skin": True,
+        "colour_space": "rec709",
+        "log_conversion": False,
+        "ffmpeg_vf": (
+            "eq=contrast=1.12:saturation=0.95:gamma=1.03:brightness=-0.02,"
+            "colorbalance=rs=0.04:bs=-0.035:rm=0.02:bm=-0.018:rh=0.025:bh=-0.02"
+        ),
+    },
+    "motorsport_rec709": {
+        "id": "motorsport_rec709",
+        "label": "Motorsport (Rec.709)",
+        "description": (
+            "Punchier Rec.709 track-day grade — clearer midtones for onboard/"
+            "helmet/trackside; safe for broadcast Rec.709, no log transforms."
+        ),
+        "brightness": 0.0,
+        "contrast": 1.16,
+        "saturation": 1.02,
+        "temperature": 6000,
+        "strength": 0.48,
+        "protects_skin": True,
+        "colour_space": "rec709",
+        "log_conversion": False,
+        "ffmpeg_vf": (
+            "eq=contrast=1.14:saturation=1.0:gamma=1.01:brightness=0.0,"
+            "colorbalance=rs=0.025:bs=-0.03:rm=0.01:bm=-0.015:rh=0.015:bh=-0.012"
+        ),
     },
 }
 
@@ -91,6 +143,8 @@ def list_presets() -> list[dict[str, Any]]:
             "contrast": val["contrast"],
             "saturation": val["saturation"],
             "temperature": val["temperature"],
+            "colour_space": val.get("colour_space", "rec709"),
+            "log_conversion": bool(val.get("log_conversion", False)),
         }
         for key, val in COLOUR_PRESETS.items()
         if key != "neutral" or True
@@ -105,6 +159,8 @@ def list_colour_presets() -> list[dict[str, Any]]:
             "description": p.get("description", ""),
             "strength": p.get("strength", 0.0),
             "protects_skin": p.get("protects_skin", True),
+            "colour_space": p.get("colour_space", "rec709"),
+            "log_conversion": bool(p.get("log_conversion", False)),
         }
         for p in COLOUR_PRESETS.values()
     ]

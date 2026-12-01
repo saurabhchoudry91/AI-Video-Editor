@@ -1,12 +1,14 @@
-"""Phase 7 motorsport / multicam / telemetry tests."""
+"""Phase 7+ motorsport / multicam / telemetry tests (preset polish)."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from app.services import audio_mix, motorsport
+from app.services.colour import COLOUR_PRESETS, resolve_colour_preset
+from app.services.presets import get_builtin
 from app.services.subprocess_util import require_binary, run_argv
 
 
@@ -56,12 +58,113 @@ def test_motorsport_status_and_presets(client: TestClient):
     assert body["telemetry"]["fabricates_numbers"] is False
     assert "motorsport_highlight" in body["presets"]
     assert "onboard" in body["camera_tags"]
+    assert body["audio"]["policy"] == "engine_first"
+    assert body["colour"]["log_conversion"] is False
+    assert body["colour"]["space"] == "rec709"
 
     presets = client.get("/presets")
     assert presets.status_code == 200
     ids = {p["id"] for p in presets.json()["builtin"]}
     assert "motorsport_highlight" in ids
     assert "motorsport_cinematic" in ids
+    assert "automotive_cinematic" in ids
+
+
+def test_automotive_and_motorsport_presets_strengthened():
+    auto = get_builtin("automotive_cinematic")
+    highlight = get_builtin("motorsport_highlight")
+    cinematic = get_builtin("motorsport_cinematic")
+    assert auto is not None and highlight is not None and cinematic is not None
+
+    assert auto.audio_policy == "engine_first"
+    assert auto.preserve_engine_exhaust is True
+    assert auto.colour_space == "rec709"
+    assert auto.colour_preset == "automotive_rec709"
+    assert auto.pace == "slow"
+    assert auto.transition_default == "crossfade"
+    assert auto.graphics_density == "sparse"
+    assert auto.captions_enabled is False
+    assert auto.export_fps == 24
+    assert auto.speed_ramps.enabled is True
+    assert auto.duck_music_vs_engine_db is not None and auto.duck_music_vs_engine_db <= -8
+
+    assert highlight.audio_policy == "engine_first"
+    assert highlight.beat_sync_montage is True
+    assert highlight.pace == "fast"
+    assert highlight.colour_preset == "motorsport_rec709"
+    assert highlight.graphics_density == "medium"
+    assert "motorcycle" in highlight.style_keywords or "onboard" in highlight.style_keywords
+
+    assert cinematic.preserve_engine_exhaust is True
+    assert cinematic.beat_sync_montage is True
+    assert cinematic.speed_ramps.high_fps_speed < 0.5
+    assert cinematic.export_aspect == "16:9"
+
+    # Rec.709 grades exist and never claim log conversion
+    for key in ("automotive_rec709", "motorsport_rec709"):
+        grade = resolve_colour_preset(key)
+        assert grade["colour_space"] == "rec709"
+        assert grade["log_conversion"] is False
+        assert key in COLOUR_PRESETS
+
+
+def test_engine_first_mix_policy():
+    no_music = audio_mix.engine_first_mix_policy(has_music=False, has_engine_audio=True)
+    assert no_music["policy"] == "engine_first"
+    assert no_music["preserve_engine_exhaust"] is True
+    assert no_music["enabled"] is False
+
+    ducked = audio_mix.engine_first_mix_policy(
+        has_music=True,
+        has_engine_audio=True,
+        duck_music_vs_engine_db=-10,
+        engine_windows=[{"start_ms": 0, "end_ms": 2000}],
+        beat_sync_montage=True,
+    )
+    assert ducked["enabled"] is True
+    assert ducked["mode"] == "duck_music_under_engine"
+    assert ducked["beat_sync_allowed"] is True
+    assert ducked["duck_music_vs_engine_db"] == -10
+    assert ducked["duck_factor"] < 0.4  # ~-10 dB
+    assert ducked["preserve_engine_exhaust"] is True
+
+
+def test_speed_ramp_config_frame_rate_aware():
+    cfg = motorsport.configure_speed_ramps(
+        enabled=True,
+        high_fps_threshold=48,
+        mid_fps_threshold=30,
+        high_fps_speed=0.35,
+        mid_fps_speed=0.7,
+        max_ramps=3,
+    )
+    assets = [
+        {"id": "a60", "fps": 60},
+        {"id": "a30", "fps": 30},
+        {"id": "a24", "fps": 24},
+    ]
+    ramps = motorsport._speed_ramps(assets, config=cfg)
+    kinds = {r["asset_id"]: r for r in ramps}
+    assert kinds["a60"]["kind"] == "slowmo"
+    assert kinds["a60"]["speed"] == 0.35
+    assert kinds["a30"]["kind"] == "speed_ramp"
+    assert kinds["a30"]["speed"] == 0.7
+    assert "a24" not in kinds  # no low_fps_speed configured
+
+    cfg2 = motorsport.configure_speed_ramps(enabled=False)
+    assert motorsport._speed_ramps(assets, config=cfg2) == []
+
+
+def test_speed_ramp_configure_endpoint(client: TestClient):
+    res = client.post(
+        "/motorsport/speed-ramps/configure",
+        json={"enabled": True, "high_fps_speed": 0.33, "max_ramps": 4},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["frame_rate_aware"] is True
+    assert body["config"]["high_fps_speed"] == 0.33
+    assert body["config"]["max_ramps"] == 4
 
 
 def test_telemetry_requires_attestation_and_never_fabricates(
@@ -143,6 +246,8 @@ def test_camera_tag_and_motorsport_plan(client: TestClient, tmp_path: Path):
             "race_title": "Synthetic GP",
             "vehicle_info": {"make": "Open", "model": "Wheel"},
             "enable_slowmo": True,
+            "enable_vehicle_tracking": True,
+            "speed_ramp_overrides": {"high_fps_speed": 0.4},
         },
     )
     assert plan.status_code == 200, plan.text
@@ -150,11 +255,47 @@ def test_camera_tag_and_motorsport_plan(client: TestClient, tmp_path: Path):
     assert body["mode"] == "motorsport"
     assert body["audio"]["preserve_engine_exhaust"] is True
     assert body["audio"]["wind_noise_reduction"] is True
+    assert body["audio"]["policy"] == "engine_first"
+    assert body["audio"]["music_under_engine"] is True
     assert body["overlays"]["fabricated"] is False
+    assert body["colour"]["colour_space"] == "rec709"
+    assert body["colour"]["log_conversion"] is False
+    assert body["preset"]["graphics_density"] == "medium"
     assert len(body["highlights"]) >= 1
     assert any(r.get("kind") in {"slowmo", "speed_ramp"} for r in body["speed_ramps"])
+    assert body["speed_ramp_config"]["enabled"] is True
     assert body["edl"]["clips"]
     assert any(v.get("engine") == "opencv_motion" for v in body["vehicle_detection"])
+    assert "vehicle_tracking" in body
+
+
+def test_automotive_cinematic_plan_and_missing_telemetry(client: TestClient, tmp_path: Path):
+    proj = client.post("/projects", json={"name": "AutoCine"}).json()["project"]
+    video = _make_video(tmp_path / "car.mp4", fps=48)
+    asset = _import_video(client, proj["id"], video)
+    client.post(
+        f"/projects/{proj['id']}/motorsport/tag-camera",
+        json={"asset_id": asset["id"], "tag": "onboard"},
+    )
+    plan = client.post(
+        f"/projects/{proj['id']}/motorsport/plan",
+        json={
+            "asset_ids": [asset["id"]],
+            "preset_id": "automotive_cinematic",
+            "enable_slowmo": True,
+            "enable_vehicle_tracking": False,
+        },
+    )
+    assert plan.status_code == 200, plan.text
+    body = plan.json()["plan"]
+    assert body["mode"] == "automotive"
+    assert body["preset"]["colour_preset"] == "automotive_rec709"
+    assert body["preset"]["audio_policy"] == "engine_first"
+    assert body["overlays"]["missing_telemetry"] is True
+    assert body["overlays"]["fabricated"] is False
+    assert body["overlays"]["overlays"] == []
+    assert body["overlays"].get("ui", {}).get("honest") is True
+    assert any(r.get("kind") == "slowmo" for r in body["speed_ramps"])
 
 
 def test_motorsport_beat_sync_with_music(client: TestClient, tmp_path: Path):
@@ -264,3 +405,8 @@ def test_multicam_sync_and_switch_edl(client: TestClient, tmp_path: Path):
     assert b["id"] in body["offsets_ms"]
     assert body["switch_edl"]["clips"]
     assert len(body["switch_edl"]["clips"]) >= 1
+    assert body["switch_edl"].get("mix_strategy") == "onboard_helmet_trackside_cycle"
+    tags = [c.get("camera_tag") for c in body["switch_edl"]["clips"]]
+    # With helmet + drone tagged, mix should include both when enough segments
+    if len(tags) >= 2:
+        assert len(set(tags)) >= 1

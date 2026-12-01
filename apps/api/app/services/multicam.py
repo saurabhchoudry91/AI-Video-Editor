@@ -235,7 +235,7 @@ def _camera_switch_edl(
     assets: list[dict[str, Any]],
     offsets: dict[str, int],
 ) -> dict[str, Any]:
-    """Propose camera switches for a motorsport-style EDL."""
+    """Propose camera switches for onboard / helmet / trackside mixes."""
     angles = {a["asset_id"]: a for a in repo.list_camera_angles(assets[0]["project_id"])}
     priority = {
         "onboard": 5,
@@ -246,39 +246,90 @@ def _camera_switch_edl(
         "dslr": 2,
         "phone": 1,
     }
+    # Preferred motorsport mix order when tags are present
+    mix_cycle = ("onboard", "trackside", "helmet", "drone", "action")
+    by_tag: dict[str, list[dict[str, Any]]] = {}
+    for a in assets:
+        tag = (angles.get(a["id"]) or {}).get("tag") or "untagged"
+        by_tag.setdefault(tag, []).append(a)
+
     ranked = sorted(
         assets,
         key=lambda a: -priority.get((angles.get(a["id"]) or {}).get("tag", ""), 0),
     )
     duration = min(int(a.get("duration_ms") or 2000) for a in assets)
-    segment = max(800, duration // max(2, len(assets)))
+    # Shorter segments for energetic onboard/helmet mixes
+    has_energy = any(
+        (angles.get(a["id"]) or {}).get("tag") in {"onboard", "helmet", "action"}
+        for a in assets
+    )
+    segment = max(700 if has_energy else 900, duration // max(2, len(assets)))
     clips = []
     t = 0
     i = 0
-    while t < duration and i < 12:
+    last_tag: str | None = None
+    tag_rr: dict[str, int] = {k: 0 for k in by_tag}
+
+    def _pick_asset() -> tuple[dict[str, Any], str | None]:
+        nonlocal last_tag
+        # Prefer alternating through mix_cycle without repeating the same tag
+        for tag in mix_cycle:
+            candidates = by_tag.get(tag) or []
+            if not candidates:
+                continue
+            if tag == last_tag and len(by_tag) > 1:
+                continue
+            idx = tag_rr[tag] % len(candidates)
+            tag_rr[tag] += 1
+            return candidates[idx], tag
+        # Fallback: ranked round-robin avoiding immediate same asset when possible
+        for offset in range(len(ranked)):
+            asset = ranked[(i + offset) % len(ranked)]
+            tag = (angles.get(asset["id"]) or {}).get("tag")
+            if tag != last_tag or len(ranked) == 1:
+                return asset, tag
         asset = ranked[i % len(ranked)]
-        end = min(duration, t + segment)
-        tag = (angles.get(asset["id"]) or {}).get("tag")
+        return asset, (angles.get(asset["id"]) or {}).get("tag")
+
+    while t < duration and i < 14:
+        asset, tag = _pick_asset()
+        # Trackside / drone get slightly longer holds; onboard/helmet punchier
+        hold = segment
+        if tag in {"trackside", "drone", "dslr"}:
+            hold = int(segment * 1.25)
+        elif tag in {"onboard", "helmet"}:
+            hold = int(segment * 0.9)
+        end = min(duration, t + max(600, hold))
+        src_in = max(0, t - offsets.get(asset["id"], 0))
+        src_out = max(src_in + 1, end - offsets.get(asset["id"], 0))
         clips.append(
             {
                 "clip_id": f"sw_{i}",
                 "asset_id": asset["id"],
                 "camera_tag": tag,
-                "source_in_ms": max(0, t - offsets.get(asset["id"], 0)),
-                "source_out_ms": max(1, end - offsets.get(asset["id"], 0)),
+                "source_in_ms": src_in,
+                "source_out_ms": src_out,
                 "timeline_in_ms": t,
                 "timeline_out_ms": end,
                 "track": "v1",
                 "transition": "cut",
-                "rationale": f"Multicam switch ({tag or 'untagged'})",
-                "confidence": 0.55,
+                "rationale": (
+                    f"Multicam switch ({tag or 'untagged'}) — "
+                    f"onboard/helmet/trackside mix, avoid back-to-back same angle"
+                ),
+                "confidence": 0.62 if tag in {"onboard", "helmet", "trackside"} else 0.55,
             }
         )
+        last_tag = tag
         t = end
         i += 1
     return {
         "version": 1,
         "provider": "multicam",
         "clips": clips,
-        "notes": "Camera switch decisions from sync offsets + camera tag priority",
+        "mix_strategy": "onboard_helmet_trackside_cycle",
+        "notes": (
+            "Camera switch decisions from sync offsets + tag-aware mix cycle "
+            "(onboard → trackside → helmet → drone); verify before final cut"
+        ),
     }
