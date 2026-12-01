@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { APP_PAGES, groupPages } from "./pages";
+
+describe("APP_PAGES", () => {
+  it("defines exactly 22 unique routes", () => {
+    expect(APP_PAGES).toHaveLength(22);
+    const paths = APP_PAGES.map((p) => p.path);
+    expect(new Set(paths).size).toBe(22);
+    const ids = APP_PAGES.map((p) => p.id);
+    expect(new Set(ids).size).toBe(22);
+  });
+
+  it("marks unimplemented pages clearly", () => {
+    const stubs = APP_PAGES.filter((p) => p.status === "not-implemented");
+    expect(stubs.length).toBeGreaterThan(0);
+    expect(APP_PAGES.some((p) => p.id === "home" && p.status === "shell")).toBe(
+      true,
+    );
+  });
+
+  it("groups navigation sections", () => {
+    const groups = groupPages();
+    expect(Object.keys(groups).length).toBeGreaterThan(1);
+  });
+});

@@ -1,0 +1,121 @@
+"""Local hardware and toolchain detection (safe subprocess patterns)."""
+
+from __future__ import annotations
+
+import platform
+import shutil
+import subprocess
+from typing import Any
+
+import psutil
+
+
+def _run_capture(args: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
+    """Run a command with an explicit argv list (never shell=True)."""
+    try:
+        completed = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+            shell=False,
+        )
+        return completed.returncode, completed.stdout.strip(), completed.stderr.strip()
+    except FileNotFoundError:
+        return 127, "", "not found"
+    except subprocess.TimeoutExpired:
+        return 124, "", "timeout"
+
+
+def _ffmpeg_info(binary: str) -> dict[str, Any]:
+    path = shutil.which(binary)
+    if not path:
+        return {"available": False, "path": None, "version": None}
+    code, out, _err = _run_capture([path, "-version"])
+    version = None
+    if code == 0 and out:
+        version = out.splitlines()[0]
+    return {"available": code == 0, "path": path, "version": version}
+
+
+def _gpu_info() -> list[dict[str, Any]]:
+    gpus: list[dict[str, Any]] = []
+
+    # NVIDIA via nvidia-smi when present
+    if shutil.which("nvidia-smi"):
+        code, out, _err = _run_capture(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,memory.total,driver_version",
+                "--format=csv,noheader,nounits",
+            ]
+        )
+        if code == 0 and out:
+            for line in out.splitlines():
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 3:
+                    gpus.append(
+                        {
+                            "vendor": "nvidia",
+                            "name": parts[0],
+                            "memory_mb": float(parts[1]) if parts[1] else None,
+                            "driver": parts[2],
+                        }
+                    )
+
+    # Linux PCI VGA/3D devices (informational; may include virtual GPUs)
+    if platform.system() == "Linux" and shutil.which("lspci"):
+        code, out, _err = _run_capture(["lspci"])
+        if code == 0 and out:
+            for line in out.splitlines():
+                lower = line.lower()
+                if "vga" in lower or "3d" in lower or "display" in lower:
+                    # Avoid duplicate nvidia entries when nvidia-smi already reported
+                    if "nvidia" in lower and any(g.get("vendor") == "nvidia" for g in gpus):
+                        continue
+                    gpus.append(
+                        {
+                            "vendor": "pci",
+                            "name": line.split(":", 1)[-1].strip() if ":" in line else line,
+                            "memory_mb": None,
+                            "driver": None,
+                        }
+                    )
+
+    return gpus
+
+
+def detect_hardware() -> dict[str, Any]:
+    mem = psutil.virtual_memory()
+    disk = psutil.disk_usage("/")
+    cpu_freq = psutil.cpu_freq()
+
+    return {
+        "platform": {
+            "system": platform.system(),
+            "release": platform.release(),
+            "machine": platform.machine(),
+            "python": platform.python_version(),
+        },
+        "cpu": {
+            "physical_cores": psutil.cpu_count(logical=False),
+            "logical_cores": psutil.cpu_count(logical=True),
+            "model": platform.processor() or None,
+            "freq_mhz": round(cpu_freq.current, 1) if cpu_freq else None,
+        },
+        "memory": {
+            "total_bytes": mem.total,
+            "available_bytes": mem.available,
+            "used_percent": mem.percent,
+        },
+        "disk": {
+            "path": "/",
+            "total_bytes": disk.total,
+            "free_bytes": disk.free,
+            "used_percent": round((disk.used / disk.total) * 100, 1) if disk.total else None,
+        },
+        "gpu": _gpu_info(),
+        "ffmpeg": _ffmpeg_info("ffmpeg"),
+        "ffprobe": _ffmpeg_info("ffprobe"),
+    }
