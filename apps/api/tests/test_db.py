@@ -10,7 +10,7 @@ from app.db import SCHEMA_VERSION, bootstrap_db, get_connection
 def test_bootstrap_creates_tables(tmp_path: Path):
     db = tmp_path / "studio.db"
     version = bootstrap_db(db)
-    assert version == SCHEMA_VERSION == 3
+    assert version == SCHEMA_VERSION == 4
     conn = get_connection(db)
     try:
         tables = {
@@ -29,6 +29,10 @@ def test_bootstrap_creates_tables(tmp_path: Path):
         assert "exports" in tables
         assert "edit_decisions" in tables
         assert "caption_tracks" in tables
+        assert "presets" in tables
+        assert "director_plans" in tables
+        assert "chat_sessions" in tables
+        assert "edit_plans" in tables
         row = conn.execute(
             "SELECT value FROM schema_meta WHERE key='schema_version'"
         ).fetchone()

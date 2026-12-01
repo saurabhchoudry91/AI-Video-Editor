@@ -1,53 +1,44 @@
 # DEVELOPMENT_STATUS — AI Video Studio Pro
 
-**Phase:** 3 — Auto Edit (complete on branch)  
-**Branch:** `phase-3-auto-edit`  
+**Phase:** 4 — AI Director (complete on branch)  
+**Branch:** `phase-4-ai-director`  
 **Updated:** 2026-12-01 (Asia/Calcutta)  
 **Host:** Linux cloud VM (not Windows)
 
-## Environment inspection
+## Environment
 
 | Item | Result |
 |------|--------|
-| OS | Linux 6.12 (KVM), x86_64 |
-| CPU | 4 × Intel Xeon |
-| RAM | ~15 GiB |
-| Node / Python | v22 / 3.12.3 (app-local `.venv` via `uv`) |
-| FFmpeg | 6.1.1 — loudnorm, silencedetect, eq, colortemperature, fade, subtitles |
-| Sibling worktree | `/agent/repos/ai-video-studio-pro-editorial` (untouched) |
+| Sibling editorial worktree | `/agent/repos/ai-video-studio-pro-editorial` @ `cursor/editorial-quality-engine-9c02` (`5a18644`) — left intact |
+| Additive editorial modules | `audio_mix`, `transitions`, `motion_graphics`, `editorial` (+ `edit_plans` table) copied without full merge |
 
-## Completed — Phase 1 & 2 (preserved)
+## Completed — Phases 1–3 (preserved)
 
-- [x] Electron shell, 22 routes, `/health` `/hardware`, media import/metadata/proxy/scenes/transcription/export
+- Shell, media pipeline, Auto Edit / captions / colour / loudness render paths unchanged in behavior
 
-## Completed — Phase 3
+## Completed — Phase 4
 
-- [x] Auto Edit: silence/long-pause removal with transcript speech protection; uncertain cuts flagged
-- [x] Scene-aware keep segments + jump-cut assembly
-- [x] Transitions: cut / fade / crossfade-style edge fades
-- [x] Captions from transcripts → SRT; soft sidecar + optional burn-in; EN ready; HI/TE font path noted
-- [x] Audio: loudnorm toward −14 LUFS / −1 dBTP; fades; music ducking hook (user/licensed asset only)
-- [x] Colour: exposure/contrast/sat/temp + Natural/Cinematic/Cool/Warm (no log conversions)
-- [x] Schema v3: `edit_decisions`, `caption_tracks`
-- [x] UI wired: Auto Edit, Captions, Colour, Audio, Transitions (unfinished controls labeled)
-- [x] Tests including FFmpeg decode of auto-edit output
+- [x] AI Director orchestration from scenes / transcript / silence / preset / style (no full-video vision)
+- [x] Structured EDL JSON schema + validation (`edl_schema.py`)
+- [x] Preset library: Talking Head, YouTube Shorts, Instagram Viral, Cinematic Travel, Documentary, Minimal Professional, Automotive Cinematic, Custom Reference + user-save
+- [x] Providers: rule-based offline (required), Ollama stub, OpenAI/Anthropic stubs with consent flags (no keys in logs/code)
+- [x] AI Chat Editor: NL → validated patches + undo/redo; rejects shell-like text
+- [x] Materialize director EDL → Phase 3 edit_decision → deterministic FFmpeg render
+- [x] UI: AI Director (plan/chat), Settings provider panel; unfinished credential vault labeled
+- [x] Schema v4: presets, director_plans, chat_*, provider_settings, edit_plans
+- [x] Tests: EDL validation, presets, director→render, chat apply/undo/redo, consent gate
 
-## In progress
+## Pending (Phase 5+)
 
-- None for Phase 3 acceptance on this branch.
-
-## Pending (Phase 4+)
-
-- AI Director / NL chat edits / EDL presets
-- True multi-input xfade polish, caption timeline editor, mixer UI
-- Windows installer (Phase 8)
+- Deeper motion graphics / music beat sync / Remotion
+- Live Ollama/OpenAI strategy prompts (beyond stubs)
+- Timeline UI, B-roll intelligence
 
 ## Known issues / limitations
 
-- Crossfade uses per-segment edge fades (not full `xfade` graph) — labeled in Transitions UI.
-- Hindi/Telugu burn-in needs fonts under `data/fonts/` (noted in API/UI).
-- Loudnorm applied post-concat (safer than per-silent-slice).
-- Editorial sibling worktree may experiment separately — do not overwrite `cursor/editorial-quality-engine-9c02`.
+- Cloud providers are consent-gated stubs — strategy execution stays rule-based
+- Editorial sibling Auto Edit UI/API not fully merged (messy overlap); modules available for later wiring
+- Linux VM; Windows packaging Phase 8
 
 ## Tests
 
@@ -55,16 +46,14 @@
 ./scripts/test.sh
 ```
 
-Latest: **API 17 passed**, **desktop Vitest 3 passed**.
+Latest: **API 25 passed**, **desktop Vitest 3 passed**.
 
 ## Blockers
 
-1. Optional apt `python3.12-venv` — workaround: `uv`
-2. Windows GUI/installer needs Windows host
+1. Optional apt `python3.12-venv` — workaround `uv`
+2. Windows host for packaging
 3. GitHub remote may be unset
 
-## Next steps (Phase 4)
+## Next (Phase 5)
 
-1. AI Director + EDL JSON presets  
-2. Natural-language edit chat on edit decisions  
-3. Richer caption editing path  
+Motion graphics depth, music sync, advanced transitions on top of structured EDL.

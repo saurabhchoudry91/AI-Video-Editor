@@ -319,3 +319,110 @@ export async function previewColour(body: {
 export async function fetchAudioTargets(): Promise<Record<string, unknown>> {
   return fetchJson("/audio/targets");
 }
+
+export async function listPresets(): Promise<{
+  builtin: Array<{ id: string; name: string }>;
+  custom: Array<{ id: string; name: string }>;
+}> {
+  return fetchJson("/presets");
+}
+
+export async function createDirectorPlan(
+  projectId: string,
+  body: {
+    asset_id: string;
+    preset_id: string;
+    platform?: string;
+    style_notes?: string;
+    provider?: string;
+    consent_external?: boolean;
+    sync?: boolean;
+  },
+): Promise<{
+  plan: { id: string; provider: string };
+  edl: {
+    clips: unknown[];
+    provider: string;
+    global_colour: { preset: string };
+  };
+  strategy: { narrative?: string };
+}> {
+  return fetchJson(`/projects/${projectId}/director/plan`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listDirectorPlans(
+  projectId: string,
+): Promise<Array<{ id: string; preset_id: string | null; provider: string }>> {
+  const data = await fetchJson<{
+    plans: Array<{ id: string; preset_id: string | null; provider: string }>;
+  }>(`/projects/${projectId}/director/plans`);
+  return data.plans;
+}
+
+export async function materializeDirectorPlan(
+  planId: string,
+): Promise<{ decision: EditDecision }> {
+  return fetchJson(`/director/plans/${planId}/materialize`, { method: "POST" });
+}
+
+export async function startChatSession(body: {
+  project_id: string;
+  plan_id?: string;
+  edl?: unknown;
+}): Promise<{ session: { id: string } }> {
+  return fetchJson("/chat/sessions", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function chatMessage(
+  sessionId: string,
+  message: string,
+): Promise<{
+  edl: { clips: unknown[]; global_colour: { preset: string } };
+  patches: Array<{ op: string }>;
+}> {
+  return fetchJson(`/chat/sessions/${sessionId}/message`, {
+    method: "POST",
+    body: JSON.stringify({ message }),
+  });
+}
+
+export async function chatUndo(
+  sessionId: string,
+): Promise<{ edl: { global_colour: { preset: string } } }> {
+  return fetchJson(`/chat/sessions/${sessionId}/undo`, { method: "POST" });
+}
+
+export async function chatRedo(
+  sessionId: string,
+): Promise<{ edl: { global_colour: { preset: string } } }> {
+  return fetchJson(`/chat/sessions/${sessionId}/redo`, { method: "POST" });
+}
+
+export async function listProviders(): Promise<{
+  providers: Array<{
+    id: string;
+    label: string;
+    available: boolean;
+    requires_consent: boolean;
+    status?: string;
+  }>;
+  offline_limits: string;
+}> {
+  return fetchJson("/providers");
+}
+
+export async function setProviderFlags(
+  provider: string,
+  body: { enabled: boolean; consent_external: boolean },
+): Promise<unknown> {
+  return fetchJson(`/providers/${provider}/flags`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}

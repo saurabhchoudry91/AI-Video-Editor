@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 from app.db.repository import StudioRepo
 from app.services import auto_edit as auto_edit_svc
+from app.services import director as director_svc
 from app.services import export as export_svc
 from app.services import proxy as proxy_svc
 from app.services import render as render_svc
@@ -145,6 +146,18 @@ class JobRunner:
             return render_svc.render_edit_decision(
                 self.repo,
                 decision_id=payload.get("decision_id"),
+                on_progress=on_progress,
+            )
+        if job_type == "director_plan":
+            return director_svc.build_director_plan(
+                self.repo,
+                project_id=project_id,
+                asset_id=asset_id,
+                preset_id=payload.get("preset_id") or "talking_head",
+                platform=payload.get("platform"),
+                style_notes=payload.get("style_notes"),
+                provider_name=payload.get("provider") or "rule_based",
+                consent_external=bool(payload.get("consent_external")),
                 on_progress=on_progress,
             )
         raise ValueError(f"Unknown job type: {job_type}")

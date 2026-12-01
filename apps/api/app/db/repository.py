@@ -466,3 +466,212 @@ class StudioRepo:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    # --- Phase 4: presets / director / chat ---
+    def insert_preset(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "name",
+            "builtin",
+            "project_id",
+            "definition_json",
+            "created_at",
+            "updated_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO presets({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_preset(data["id"])  # type: ignore[return-value]
+
+    def get_preset(self, preset_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM presets WHERE id = ?", (preset_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_presets(self, project_id: str | None = None) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            if project_id:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM presets
+                    WHERE builtin = 1 OR project_id = ?
+                    ORDER BY builtin DESC, name ASC
+                    """,
+                    (project_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM presets ORDER BY builtin DESC, name ASC"
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_director_plan(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "asset_id",
+            "preset_id",
+            "provider",
+            "platform",
+            "style_notes",
+            "plan_json",
+            "edl_json",
+            "created_at",
+            "updated_at",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO director_plans({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_director_plan(data["id"])  # type: ignore[return-value]
+
+    def get_director_plan(self, plan_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM director_plans WHERE id = ?", (plan_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_director_plans(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM director_plans
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def insert_chat_session(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = [
+            "id",
+            "project_id",
+            "plan_id",
+            "created_at",
+            "updated_at",
+            "undo_stack_json",
+            "redo_stack_json",
+            "edl_json",
+        ]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO chat_sessions({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+        return self.get_chat_session(data["id"])  # type: ignore[return-value]
+
+    def get_chat_session(self, session_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM chat_sessions WHERE id = ?", (session_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def update_chat_session(self, session_id: str, **fields: Any) -> dict[str, Any] | None:
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE chat_sessions SET {cols} WHERE id = ?",
+                [*fields.values(), session_id],
+            )
+            conn.commit()
+        return self.get_chat_session(session_id)
+
+    def insert_chat_message(self, data: dict[str, Any]) -> dict[str, Any]:
+        cols = ["id", "session_id", "role", "content", "patch_json", "created_at"]
+        with self.connect() as conn:
+            placeholders = ", ".join("?" for _ in cols)
+            conn.execute(
+                f"INSERT INTO chat_messages({', '.join(cols)}) VALUES ({placeholders})",
+                [data.get(c) for c in cols],
+            )
+            conn.commit()
+            row = conn.execute(
+                "SELECT * FROM chat_messages WHERE id = ?", (data["id"],)
+            ).fetchone()
+        return dict(row)
+
+    def list_chat_messages(self, session_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM chat_messages
+                WHERE session_id = ?
+                ORDER BY created_at ASC
+                """,
+                (session_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    # --- Editorial edit_plans (sibling quality engine, additive) ---
+    def create_edit_plan(self, data: dict[str, Any]) -> dict[str, Any]:
+        eid = data.get("id") or new_id("epl_")
+        now = utc_now()
+        with self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO edit_plans(
+                    id, project_id, style, status, plan_json,
+                    created_at, updated_at, message
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    eid,
+                    data["project_id"],
+                    data.get("style", "social"),
+                    data.get("status", "planned"),
+                    data["plan_json"]
+                    if isinstance(data.get("plan_json"), str)
+                    else json.dumps(data.get("plan") or data.get("plan_json") or {}),
+                    data.get("created_at") or now,
+                    data.get("updated_at") or now,
+                    data.get("message"),
+                ),
+            )
+            conn.commit()
+        return self.get_edit_plan(eid)  # type: ignore[return-value]
+
+    def get_edit_plan(self, plan_id: str) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM edit_plans WHERE id = ?", (plan_id,)
+            ).fetchone()
+        return row_to_dict(row)
+
+    def list_edit_plans(self, project_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM edit_plans
+                WHERE project_id = ?
+                ORDER BY created_at DESC
+                """,
+                (project_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_edit_plan(self, plan_id: str, **fields: Any) -> dict[str, Any] | None:
+        fields = {**fields, "updated_at": utc_now()}
+        if "plan" in fields and "plan_json" not in fields:
+            fields["plan_json"] = json.dumps(fields.pop("plan"))
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        with self.connect() as conn:
+            conn.execute(
+                f"UPDATE edit_plans SET {cols} WHERE id = ?",
+                [*fields.values(), plan_id],
+            )
+            conn.commit()
+        return self.get_edit_plan(plan_id)
+

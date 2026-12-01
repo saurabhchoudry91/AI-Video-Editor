@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -165,6 +165,87 @@ _MIGRATIONS: dict[int, str] = {
 
     CREATE INDEX IF NOT EXISTS idx_edit_decisions_project ON edit_decisions(project_id);
     CREATE INDEX IF NOT EXISTS idx_caption_tracks_asset ON caption_tracks(asset_id);
+    """,
+    4: """
+    CREATE TABLE IF NOT EXISTS presets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        builtin INTEGER NOT NULL DEFAULT 0,
+        project_id TEXT,
+        definition_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS director_plans (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        preset_id TEXT,
+        provider TEXT NOT NULL DEFAULT 'rule_based',
+        platform TEXT,
+        style_notes TEXT,
+        plan_json TEXT NOT NULL,
+        edl_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (asset_id) REFERENCES assets(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS chat_sessions (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        plan_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        undo_stack_json TEXT NOT NULL DEFAULT '[]',
+        redo_stack_json TEXT NOT NULL DEFAULT '[]',
+        edl_json TEXT NOT NULL,
+        FOREIGN KEY (project_id) REFERENCES projects(id),
+        FOREIGN KEY (plan_id) REFERENCES director_plans(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        patch_json TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (session_id) REFERENCES chat_sessions(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS provider_settings (
+        id TEXT PRIMARY KEY,
+        provider TEXT NOT NULL UNIQUE,
+        enabled INTEGER NOT NULL DEFAULT 0,
+        consent_external INTEGER NOT NULL DEFAULT 0,
+        endpoint TEXT,
+        model TEXT,
+        has_credential INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+    );
+
+    -- Editorial quality engine (additive from sibling worktree; separate from director_plans)
+    CREATE TABLE IF NOT EXISTS edit_plans (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        style TEXT NOT NULL DEFAULT 'social',
+        status TEXT NOT NULL DEFAULT 'planned',
+        plan_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        message TEXT,
+        FOREIGN KEY (project_id) REFERENCES projects(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_presets_builtin ON presets(builtin);
+    CREATE INDEX IF NOT EXISTS idx_director_plans_project ON director_plans(project_id);
+    CREATE INDEX IF NOT EXISTS idx_chat_sessions_project ON chat_sessions(project_id);
+    CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_messages(session_id);
+    CREATE INDEX IF NOT EXISTS idx_edit_plans_project ON edit_plans(project_id);
     """,
 }
 

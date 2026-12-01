@@ -2,7 +2,7 @@
 
 Offline-first desktop video studio (Electron + React/TypeScript + FastAPI + SQLite + FFmpeg).
 
-**Phase 3 status:** Auto Edit — silence-aware cuts (speech-protected), captions, colour presets, loudness/ducking hooks, transitions, rendered MP4. Phases 1–2 preserved.
+**Phase 4 status:** AI Director — structured EDL, presets, offline rule-based planning, chat patches with undo/redo, provider consent stubs. Phases 1–3 preserved.
 
 > Product target is Windows 10/11. Developed on Linux cloud agents today; Windows packaging is Phase 8.
 

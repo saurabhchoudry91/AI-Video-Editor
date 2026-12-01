@@ -12,8 +12,9 @@ export function HomePage() {
       <div className="panel">
         <h2>Welcome to AI Video Studio Pro</h2>
         <p>
-          Phase 3 Auto Edit is live on top of the Phase 2 media pipeline: silence-aware
-          cuts, captions, colour presets, loudness targets, and real rendered MP4s.
+          Phase 4 AI Director is live: structured EDL plans, presets, offline
+          rule-based orchestration, and chat patches with undo/redo — on top of
+          Phases 1–3.
         </p>
         <ul className="list-plain">
           <li>
@@ -31,17 +32,17 @@ export function HomePage() {
       </div>
       <div className="grid-2" style={{ marginTop: "1rem" }}>
         <div className="panel">
-          <h2>Phase 3 workflow</h2>
-          <p className="muted">Import → Auto Edit → Captions/Colour → Render MP4.</p>
+          <h2>Phase 4 workflow</h2>
+          <p className="muted">Import → AI Director plan → chat refine → materialize/render.</p>
           <div className="btn-row" style={{ marginTop: "0.85rem" }}>
-            <Link to="/auto-edit" className="btn primary">
+            <Link to="/ai-director" className="btn primary">
+              AI Director
+            </Link>
+            <Link to="/auto-edit" className="btn">
               Auto Edit
             </Link>
-            <Link to="/captions" className="btn">
-              Captions
-            </Link>
-            <Link to="/color" className="btn">
-              Colour
+            <Link to="/settings" className="btn">
+              Providers
             </Link>
             <Link to="/import" className="btn">
               Import
@@ -51,7 +52,7 @@ export function HomePage() {
         <div className="panel">
           <h2>Coming next</h2>
           <p className="muted">
-            Phase 4: AI Director, EDL JSON presets, and natural-language edit chat.
+            Phase 5: motion graphics depth, music sync, advanced transitions.
           </p>
         </div>
       </div>

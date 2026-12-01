@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/AppShell";
 import { APP_PAGES } from "@/lib/pages";
+import { AiDirectorPage } from "@/pages/AiDirectorPage";
 import { AnalysisPage } from "@/pages/AnalysisPage";
 import { AudioPage } from "@/pages/AudioPage";
 import { AutoEditPage } from "@/pages/AutoEditPage";
@@ -27,6 +28,7 @@ const SHELL_ROUTES: Record<string, ReactElement> = {
   "/transcription": <TranscriptionPage />,
   "/export": <ExportPage />,
   "/auto-edit": <AutoEditPage />,
+  "/ai-director": <AiDirectorPage />,
   "/captions": <CaptionsPage />,
   "/color": <ColourPage />,
   "/audio": <AudioPage />,

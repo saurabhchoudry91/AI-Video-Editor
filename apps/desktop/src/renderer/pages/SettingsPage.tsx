@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { fetchJson, type HardwareResponse } from "@/lib/api";
+import {
+  fetchJson,
+  listProviders,
+  setProviderFlags,
+  type HardwareResponse,
+} from "@/lib/api";
 
 function formatBytes(n: number): string {
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -16,6 +21,17 @@ export function SettingsPage() {
   const [hw, setHw] = useState<HardwareResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [providers, setProviders] = useState<
+    Array<{
+      id: string;
+      label: string;
+      available: boolean;
+      requires_consent: boolean;
+      status?: string;
+    }>
+  >([]);
+  const [limits, setLimits] = useState<string>("");
+  const [providerMsg, setProviderMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,6 +50,14 @@ export function SettingsPage() {
         if (!cancelled) setLoading(false);
       }
     })();
+    void listProviders()
+      .then((p) => {
+        if (!cancelled) {
+          setProviders(p.providers);
+          setLimits(p.offline_limits);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -43,14 +67,66 @@ export function SettingsPage() {
     <>
       <div className="panel">
         <h2>Settings</h2>
-        <p>
-          Phase 1 exposes hardware and toolchain detection only. Preferences,
-          credentials vault, and AI provider setup land in later phases.
+        <p className="muted">
+          Hardware detection plus AI provider flags. API keys are never stored in
+          source or logs — use environment / OS secure storage later.
         </p>
-        <div className="stub-note" role="status" style={{ marginTop: "0.75rem" }}>
-          Preference editors are not implemented yet. No settings can be saved
-          in this build.
+      </div>
+
+      <div className="panel">
+        <h2>AI Providers</h2>
+        <p className="muted">{limits}</p>
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Available</th>
+              <th>Consent</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {providers.map((p) => (
+              <tr key={p.id}>
+                <td>
+                  {p.label}
+                  {p.status ? <div className="muted mono">{p.status}</div> : null}
+                </td>
+                <td>{p.available ? "yes" : "no"}</td>
+                <td>{p.requires_consent ? "required for cloud" : "n/a"}</td>
+                <td>
+                  {p.id === "rule_based" ? (
+                    <span className="muted">Always on</span>
+                  ) : (
+                    <div className="btn-row wrap">
+                      <button
+                        type="button"
+                        className="btn small"
+                        onClick={() =>
+                          void setProviderFlags(p.id, {
+                            enabled: false,
+                            consent_external: p.requires_consent,
+                          }).then(() =>
+                            setProviderMsg(`${p.id}: flags saved (disabled)`),
+                          )
+                        }
+                      >
+                        Save flags
+                      </button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="stub-note" style={{ marginTop: "0.75rem" }}>
+          Credential vault UI: Not implemented yet. Set{" "}
+          <span className="mono">AVSP_OPENAI_API_KEY</span> /{" "}
+          <span className="mono">AVSP_ANTHROPIC_API_KEY</span> only in the
+          environment if experimenting — cloud strategy execution remains stubbed.
         </div>
+        {providerMsg ? <p className="muted">{providerMsg}</p> : null}
       </div>
 
       <div className="panel">
@@ -73,9 +149,9 @@ export function SettingsPage() {
             <div className="metric">
               <div className="label">CPU</div>
               <div className="value">
-                {hw.cpu.logical_cores ?? "?"} logical / {hw.cpu.physical_cores ?? "?"} physical
+                {hw.cpu.logical_cores ?? "?"} logical / {hw.cpu.physical_cores ?? "?"}{" "}
+                physical
               </div>
-              <div className="muted">{hw.cpu.model || "model unknown"}</div>
             </div>
             <div className="metric">
               <div className="label">Memory</div>
@@ -83,42 +159,11 @@ export function SettingsPage() {
                 {formatBytes(hw.memory.available_bytes)} free /{" "}
                 {formatBytes(hw.memory.total_bytes)}
               </div>
-              <div className="muted">{hw.memory.used_percent}% used</div>
-            </div>
-            <div className="metric">
-              <div className="label">Disk ({hw.disk.path})</div>
-              <div className="value">{formatBytes(hw.disk.free_bytes)} free</div>
-              <div className="muted">
-                {formatBytes(hw.disk.total_bytes)} total
-                {hw.disk.used_percent != null ? ` · ${hw.disk.used_percent}% used` : ""}
-              </div>
             </div>
             <div className="metric">
               <div className="label">FFmpeg</div>
               <div className="value">{hw.ffmpeg.available ? "Available" : "Missing"}</div>
-              <div className="muted mono">{hw.ffmpeg.version ?? hw.ffmpeg.path ?? "—"}</div>
-            </div>
-            <div className="metric">
-              <div className="label">FFprobe</div>
-              <div className="value">{hw.ffprobe.available ? "Available" : "Missing"}</div>
-              <div className="muted mono">{hw.ffprobe.version ?? hw.ffprobe.path ?? "—"}</div>
-            </div>
-            <div className="metric" style={{ gridColumn: "1 / -1" }}>
-              <div className="label">GPU</div>
-              {hw.gpu.length === 0 ? (
-                <div className="value">None detected</div>
-              ) : (
-                <ul className="list-plain">
-                  {hw.gpu.map((g, idx) => (
-                    <li key={`${g.name}-${idx}`}>
-                      <strong>{g.name}</strong>
-                      {g.vendor ? ` · ${g.vendor}` : ""}
-                      {g.memory_mb != null ? ` · ${g.memory_mb} MB` : ""}
-                      {g.driver ? ` · driver ${g.driver}` : ""}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div className="muted mono">{hw.ffmpeg.version ?? "—"}</div>
             </div>
           </div>
         ) : null}

@@ -83,7 +83,7 @@ export const APP_PAGES: AppPage[] = [
     label: "AI Director",
     group: "Edit",
     description: "Natural-language directing and EDL decisions.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "timeline",
