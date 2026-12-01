@@ -4,21 +4,42 @@
 
 | Artifact | Purpose |
 |----------|---------|
-| `apps/desktop/electron-builder.yml` | NSIS (Windows) + AppImage/dmg targets |
-| `scripts/package-windows.sh` | Linux/CI helper — builds only if wine/cross tools work; otherwise exits with BLOCKER |
-| `scripts/package-windows.ps1` | Native Windows packaging entrypoint |
+| `apps/desktop/electron-builder.yml` | Base NSIS + AppImage/dmg targets, icons, extraResources (excludes `.venv`) |
+| `apps/desktop/electron-builder.windows.yml` | Windows CI config pointing at `packaging/staging/api` **including** `.venv` |
+| `apps/desktop/build/icon.ico` / `icon.png` | Installer + app icons |
+| `apps/desktop/build/installer.nsh` | NSIS post-install notes |
+| `packaging/ffmpeg-notes/` | Drop-in folder for `ffmpeg.exe` / `ffprobe.exe` (not vendored) |
+| `scripts/package-windows.sh` | Linux helper — **exits BLOCKER** unless `AVSP_FORCE_WINE_WIN_BUILD=1` succeeds |
+| `scripts/package-windows.ps1` | Native Windows packaging entrypoint (uses `.windows.yml`; no regex YAML rewrite) |
+| `scripts/windows/prepare-api-bundle.ps1` | Creates/stages Windows Python **venv** for `extraResources` |
+| `scripts/windows/prepare-ffmpeg.ps1` | Copies FFmpeg into packaging folder when `AVSP_FFMPEG_SRC` is set |
+| `.github/workflows/windows-installer.yml` | `windows-latest` CI that builds + uploads the NSIS artifact |
 | `docs/LICENSE-PLACEHOLDER.txt` | Installer license stub |
+
+## Python backend packaging strategy
+
+**Chosen approach: bundled venv** (implemented).
+
+1. On Windows (local or CI), `prepare-api-bundle.ps1` creates `apps/api/.venv` and stages it under `packaging/staging/api`.
+2. `package-windows.ps1` selects `electron-builder.windows.yml` (checked-in) which points `extraResources` at that staging tree (including `.venv`). It does **not** rewrite YAML with regex — that previously caused `bad indentation of a sequence entry` in CI.
+3. Electron main resolves `resources/api/.venv/Scripts/python.exe` when packaged and sets `AVSP_PACKAGED=1`, `AVSP_DATA_DIR` under `userData`, and `AVSP_FFMPEG_DIR` when `resources/ffmpeg` exists.
+
+**Not chosen yet: PyInstaller / frozen exe** — Whisper / OpenCV / MediaPipe freezes are fragile and larger than a venv copy. Documented as a future option only; do not claim a frozen API binary exists.
 
 ## Honest status on Linux cloud agents
 
-This environment does **not** produce a signed Windows `.exe` by default.
+This environment does **not** produce a Windows `.exe` by default (wine/cross skipped unless forced).
 
-**BLOCKER for a signed Windows installer:** a Windows 10/11 build machine (or CI runner) with:
+**BLOCKER for a verified Windows installer on this host:** no Windows runner / self-hosted worker connected.
 
-1. Node 20+
-2. `npm install` at repo root
-3. Optional code-signing certificate
-4. Python venv for the bundled API (or ship API separately)
+**Path to a real artifact:** GitHub Actions `Windows installer` workflow on `windows-latest` (or a Windows 10/11 machine).
+
+## How to download the CI installer
+
+1. Open https://github.com/saurabhchoudry91/AI-Video-Editor/actions/workflows/windows-installer.yml
+2. Open the latest successful run on the packaging branch / `main`
+3. Download the **`windows-nsis-installer`** artifact (contains `AI Video Studio Pro-Setup-*.exe` when the job succeeded)
+4. **Signing:** unsigned unless repository secrets `CSC_LINK` / `CSC_KEY_PASSWORD` (or equivalent) were configured — never assume SmartScreen-trusted
 
 ## Build on Windows
 
@@ -27,12 +48,48 @@ This environment does **not** produce a signed Windows `.exe` by default.
 .\scripts\package-windows.ps1
 ```
 
-This runs `npm run build --workspace=apps/desktop` then `electron-builder --win nsis`.
+Optional FFmpeg staging:
+
+```powershell
+$env:AVSP_FFMPEG_SRC = "C:\path\to\ffmpeg\bin"
+.\scripts\windows\prepare-ffmpeg.ps1
+.\scripts\package-windows.ps1
+```
 
 ## Build attempt on Linux
 
 ```bash
 ./scripts/package-windows.sh
+# exits 2 with BLOCKER unless AVSP_FORCE_WINE_WIN_BUILD=1 and electron-builder succeeds
 ```
 
-If Wine / electron-builder Windows target is unavailable, the script exits non-zero and prints the BLOCKER — it will **not** claim success.
+## First-launch diagnostics
+
+After install / during smoke tests:
+
+```text
+GET http://127.0.0.1:8787/diagnostics/first-launch
+```
+
+Or Settings → **First-launch diagnostics** in the desktop UI.
+
+Checks: API health, ffmpeg/ffprobe, disk free space, GPU detect, required Python imports, writable data paths.
+
+## Local Windows test checklist
+
+Use this when a CI `.exe` (or local NSIS build) is available — **not** claimed from Linux agents:
+
+1. **Install** — run NSIS setup; choose install dir; shortcuts created
+2. **Startup** — app window opens; Settings shows API online; first-launch status not `fail`
+3. **Import** — add a short MP4; asset appears in library
+4. **Auto Edit** — run Auto Edit on the project; decision list non-empty
+5. **Preview** — open timeline / preview path without crash
+6. **Export** — MP4 lands under exports / userData; file plays
+
+## Remaining limitations
+
+- Code signing / SmartScreen reputation requires a purchased cert + CI secrets
+- FFmpeg is not redistributed in git — must be staged at build time or present on PATH
+- Bundled venv is large; first CI artifact may be hundreds of MB
+- Remotion Node render and live cloud providers remain optional / stubbed
+- Linux wine cross-builds are unsupported by default (unreliable)

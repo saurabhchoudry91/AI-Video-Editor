@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-electron/
 out/
+release/
 .venv/
 __pycache__/
 *.pyc
@@ -16,3 +17,7 @@ apps/api/tests/_tmp_test.db
 *.egg-info/
 .coverage
 coverage/
+packaging/staging/
+packaging/ffmpeg-notes/ffmpeg.exe
+packaging/ffmpeg-notes/ffprobe.exe
+apps/desktop/release/

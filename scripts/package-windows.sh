@@ -8,19 +8,30 @@ cd "$ROOT"
 echo "==> AI Video Studio Pro — Windows package helper"
 echo "Host: $(uname -s) $(uname -m)"
 
+echo "==> Production desktop build"
+npm run build --workspace=apps/desktop
+
+echo "==> Stage API sources (venv bundling is Windows-only)"
+bash "$ROOT/scripts/windows/prepare-api-bundle.sh"
+
 if [[ "$(uname -s)" == "Linux" ]]; then
   echo ""
   echo "BLOCKER: Signed Windows NSIS installer is not produced on this Linux host"
   echo "unless a verified wine/electron-builder Windows target succeeds."
-  echo "Use a Windows 10/11 machine or CI runner with scripts/package-windows.ps1."
-  echo "Config ready: apps/desktop/electron-builder.yml"
+  echo "Prefer GitHub Actions workflow .github/workflows/windows-installer.yml"
+  echo "or a Windows 10/11 machine with scripts/package-windows.ps1."
+  echo "Config ready: apps/desktop/electron-builder.yml + icons + extraResources."
   echo ""
 fi
 
-npm run build --workspace=apps/desktop
-
 cd "$ROOT/apps/desktop"
 if [[ "$(uname -s)" == "Linux" ]]; then
+  # Wine/cross is unreliable for NSIS + native modules; attempt only when forced.
+  if [[ "${AVSP_FORCE_WINE_WIN_BUILD:-}" != "1" ]]; then
+    echo "Skipping wine/cross attempt (set AVSP_FORCE_WINE_WIN_BUILD=1 to try)."
+    echo "BLOCKER: No Windows .exe produced on this Linux host."
+    exit 2
+  fi
   set +e
   npx --yes electron-builder --win nsis --config electron-builder.yml
   RC=$?
@@ -32,6 +43,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
     exit "$RC"
   fi
   echo "Windows artifact produced under apps/desktop/release/ — verify signing separately."
+  echo "NOTE: Unsigned unless CSC_* secrets were configured."
   exit 0
 fi
 

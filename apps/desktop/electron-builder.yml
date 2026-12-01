@@ -9,6 +9,8 @@ files:
   - dist-electron/**
   - package.json
 extraResources:
+  # Local FastAPI app (Python sources). Windows CI / package-windows.ps1
+  # optionally merges a prepared .venv via scripts/windows/prepare-api-bundle.*
   - from: ../../apps/api
     to: api
     filter:
@@ -16,11 +18,16 @@ extraResources:
       - "!.venv/**"
       - "!**/__pycache__/**"
       - "!**/.pytest_cache/**"
+      - "!tests/**"
+  # Placeholder + notes for ffmpeg.exe / ffprobe.exe drop-in (not redistributed here).
+  - from: ../../packaging/ffmpeg-notes
+    to: ffmpeg
 win:
   target:
     - target: nsis
       arch:
         - x64
+  icon: build/icon.ico
   artifactName: "${productName}-Setup-${version}.${ext}"
   # Code signing requires Windows certs / CI secrets — not performed on Linux agents.
   signingHashAlgorithms: []
@@ -31,11 +38,16 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: AI Video Studio Pro
   license: ../../docs/LICENSE-PLACEHOLDER.txt
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  include: build/installer.nsh
 linux:
   target:
     - AppImage
   category: Video
+  icon: build/icon.png
 mac:
   target:
     - dmg
   category: public.app-category.video
+  icon: build/icon.png

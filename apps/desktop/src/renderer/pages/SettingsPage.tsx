@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import {
   fetchJson,
+  firstLaunchDiagnostics,
   listProviders,
   optimizeCleanup,
   optimizeDiagnostics,
   setProviderFlags,
+  type FirstLaunchDiagnostics,
   type HardwareResponse,
 } from "@/lib/api";
 
@@ -36,6 +38,9 @@ export function SettingsPage() {
   const [providerMsg, setProviderMsg] = useState<string | null>(null);
   const [diag, setDiag] = useState<Record<string, unknown> | null>(null);
   const [cleanupLog, setCleanupLog] = useState<string | null>(null);
+  const [firstLaunch, setFirstLaunch] = useState<FirstLaunchDiagnostics | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +70,11 @@ export function SettingsPage() {
     void optimizeDiagnostics()
       .then((d) => {
         if (!cancelled) setDiag(d);
+      })
+      .catch(() => undefined);
+    void firstLaunchDiagnostics()
+      .then((d) => {
+        if (!cancelled) setFirstLaunch(d);
       })
       .catch(() => undefined);
     return () => {
@@ -136,6 +146,48 @@ export function SettingsPage() {
           environment if experimenting — cloud strategy execution remains stubbed.
         </div>
         {providerMsg ? <p className="muted">{providerMsg}</p> : null}
+      </div>
+
+      <div className="panel">
+        <h2>First-launch diagnostics</h2>
+        <p className="muted">
+          Health, FFmpeg, disk headroom, GPU detect, and Python dependency
+          imports — used after Windows install smoke tests.
+        </p>
+        {firstLaunch ? (
+          <>
+            <p>
+              Status: <span className="mono">{firstLaunch.status}</span> —{" "}
+              {firstLaunch.summary}
+            </p>
+            <ul className="list-plain">
+              {Object.values(firstLaunch.checks).map((c) => (
+                <li key={c.id ?? c.message}>
+                  <span className="mono">{c.id ?? "?"}</span>: {c.status}
+                  {c.message ? ` — ${c.message}` : ""}
+                </li>
+              ))}
+            </ul>
+            <p className="muted">Recommendations</p>
+            <ul className="list-plain">
+              {firstLaunch.recommendations.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="btn"
+              style={{ marginTop: "0.5rem" }}
+              onClick={() =>
+                void firstLaunchDiagnostics().then(setFirstLaunch)
+              }
+            >
+              Re-run diagnostics
+            </button>
+          </>
+        ) : (
+          <p className="muted">Waiting for local API…</p>
+        )}
       </div>
 
       <div className="panel">
