@@ -77,6 +77,9 @@ export interface Project {
   root_path: string | null;
   created_at: string;
   updated_at: string;
+  asset_count?: number;
+  video_count?: number;
+  export_count?: number;
 }
 
 export interface Asset {
@@ -135,6 +138,30 @@ export async function createProject(name: string): Promise<Project> {
   });
   setActiveProjectId(data.project.id);
   return data.project;
+}
+
+export async function updateProject(
+  projectId: string,
+  body: { name?: string; status?: string; root_path?: string | null },
+): Promise<Project> {
+  const data = await fetchJson<{ project: Project }>(`/projects/${projectId}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+  return data.project;
+}
+
+export function assetFileUrl(assetId: string, preferProxy = true): string {
+  const q = preferProxy ? "?prefer_proxy=true" : "?prefer_proxy=false";
+  return `${apiBaseUrl()}/assets/${assetId}/file${q}`;
+}
+
+export function exportFileUrl(exportId: string): string {
+  return `${apiBaseUrl()}/exports/${exportId}/file`;
+}
+
+export function motionRenderFileUrl(renderId: string): string {
+  return `${apiBaseUrl()}/motion/renders/${renderId}/file`;
 }
 
 export async function importPaths(

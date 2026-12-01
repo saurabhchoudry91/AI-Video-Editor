@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import mimetypes
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.deps import get_job_runner, get_repo
@@ -10,6 +14,15 @@ from app.services import import_media
 from app.services.transcription import transcription_status
 
 router = APIRouter(tags=["media"])
+
+
+def _safe_media_file(path_str: str | None, *, label: str) -> Path:
+    if not path_str:
+        raise HTTPException(status_code=404, detail=f"{label} file not found")
+    path = Path(path_str).expanduser().resolve()
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail=f"{label} file missing on disk")
+    return path
 
 
 class ImportBody(BaseModel):
@@ -44,6 +57,26 @@ def get_asset(asset_id: str) -> dict:
     if not asset:
         raise HTTPException(status_code=404, detail="Asset not found")
     return {"asset": asset}
+
+
+@router.get("/assets/{asset_id}/file")
+def stream_asset_file(asset_id: str, prefer_proxy: bool = True) -> FileResponse:
+    """Stream an imported asset (or its proxy) for HTML5 preview playback."""
+    asset = get_repo().get_asset(asset_id)
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    path_str = None
+    if prefer_proxy and asset.get("proxy_status") == "ready":
+        path_str = asset.get("proxy_path")
+    path_str = path_str or asset.get("path")
+    path = _safe_media_file(path_str, label="Asset")
+    media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=asset.get("filename") or path.name,
+        content_disposition_type="inline",
+    )
 
 
 @router.post("/assets/{asset_id}/proxy")

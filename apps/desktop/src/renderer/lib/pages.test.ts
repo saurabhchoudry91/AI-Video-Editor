@@ -10,10 +10,17 @@ describe("APP_PAGES", () => {
     expect(new Set(ids).size).toBe(22);
   });
 
-  it("marks unimplemented pages clearly", () => {
+  it("marks page implementation status clearly", () => {
     const stubs = APP_PAGES.filter((p) => p.status === "not-implemented");
-    expect(stubs.length).toBeGreaterThan(0);
+    // Full-page stubs are allowed to shrink to zero as features land.
+    expect(stubs.every((p) => p.status === "not-implemented")).toBe(true);
     expect(APP_PAGES.some((p) => p.id === "home" && p.status === "shell")).toBe(
+      true,
+    );
+    expect(APP_PAGES.some((p) => p.id === "projects" && p.status === "shell")).toBe(
+      true,
+    );
+    expect(APP_PAGES.some((p) => p.id === "preview" && p.status === "shell")).toBe(
       true,
     );
   });

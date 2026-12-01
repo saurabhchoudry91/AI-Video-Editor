@@ -441,6 +441,15 @@ a {
   color: var(--text);
 }
 
+.preview-player {
+  display: block;
+  width: 100%;
+  max-height: min(70vh, 640px);
+  background: #000;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+}
+
 @media (max-width: 960px) {
   .app-shell {
     grid-template-columns: 1fr;

@@ -74,7 +74,8 @@ export function ExportPage() {
         <h2>Export</h2>
         <p className="muted">
           Produce a real playable MP4 via FFmpeg from imported clip(s). Concat /
-          single-clip remux paths are live; Auto Edit styling is Phase 3.
+          single-clip remux paths are live. For graded Auto Edit / Director
+          renders, use those pages then open Preview / QA.
         </p>
         <div className="form-stack">
           <label>
@@ -130,6 +131,12 @@ export function ExportPage() {
             >
               Export MP4
             </button>
+            <Link className="btn" to="/preview">
+              Preview
+            </Link>
+            <Link className="btn" to="/qa">
+              QA Review
+            </Link>
           </div>
           {status ? <pre className="log-block">{status}</pre> : null}
         </div>

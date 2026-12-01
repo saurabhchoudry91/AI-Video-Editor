@@ -48,24 +48,25 @@ All media subprocesses use explicit argv arrays (`shell=False`).
 
 Routes in `apps/desktop/src/renderer/lib/pages.ts`.
 
-**Interactive (Phase 1+2):** Home, New Project, Import, Media Library, Analysis (partial), Transcription, Export, Settings.
+**Interactive (Phases 1–8):** all 22 product routes are wired shell pages (Projects list, Preview player, Auto Edit, AI Director, Timeline, Motorsport, QA, etc.). Partial depth is labeled in-page with honest “Not implemented yet” notes (e.g. caption cue editor, Remotion Node render, live cloud strategy, multi-track mixer UI).
 
-**Still stubbed:** remaining product pages show “Not implemented yet”.
+**Media streams:** `GET /assets/{id}/file`, `GET /exports/{id}/file`, `GET /motion/renders/{id}/file` for HTML5 Preview.
 
 ## Security defaults
 
 - API binds `127.0.0.1` only.
 - Electron: `contextIsolation`, no `nodeIntegration`, sandboxed renderer.
 - No paid API keys required; offline path is the default.
+- File streams only serve paths recorded in SQLite for that asset/export/render.
 
-## Schema (v2)
+## Schema (v8)
 
-Phase 1 tables retained. Added: asset metadata columns, `job_logs`, `scenes`, `transcripts`, `exports`, job payload/result/cancel fields. Migrations in `apps/api/app/db/schema.py`.
+Phase 1–8 tables via migrations in `apps/api/app/db/schema.py` (through `qa_reports`, `publish_packages`).
 
 ## Platform notes
 
 - **Target product:** Windows 10/11 x64.
-- **Current host:** Linux cloud VM — Windows installer deferred to Phase 8.
+- **Current host:** Linux cloud VM — signed Windows `.exe` remains a Windows/CI blocker (`docs/packaging-windows.md`).
 - Heavy Python deps (OpenCV / Faster-Whisper) install into `apps/api/.venv` only.
 
 ## Auto Edit layer (Phase 3)

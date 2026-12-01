@@ -27,7 +27,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Projects",
     group: "Workspace",
     description: "Browse and manage local editing projects.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "new-project",
@@ -163,7 +163,7 @@ export const APP_PAGES: AppPage[] = [
     label: "Preview",
     group: "Deliver",
     description: "Program preview and playback.",
-    status: "not-implemented",
+    status: "shell",
   },
   {
     id: "export",

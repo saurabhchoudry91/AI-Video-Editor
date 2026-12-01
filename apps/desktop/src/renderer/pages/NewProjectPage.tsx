@@ -13,9 +13,8 @@ export function NewProjectPage() {
     setBusy(true);
     setError(null);
     try {
-      const project = await createProject(name.trim());
-      navigate("/media");
-      void project;
+      await createProject(name.trim());
+      navigate("/projects");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
     } finally {
