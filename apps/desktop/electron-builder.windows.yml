@@ -4,6 +4,11 @@
 appId: com.aivideostudiopro.app
 productName: AI Video Studio Pro
 copyright: Copyright © AI Video Studio Pro contributors
+# Avoid electron-builder rebuilding/pruning workspace node_modules in a way that
+# deletes app-builder-bin (seen on windows-latest as app-builder.exe ENOENT).
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
 directories:
   output: release
   buildResources: build

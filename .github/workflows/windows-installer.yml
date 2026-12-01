@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - cursor/windows-distribution-ab8c
+      - cursor/fix-app-builder-enoent-ab8c
       - windows-distribution
     paths:
       - "apps/desktop/**"
@@ -22,6 +23,8 @@ on:
       - "packaging/**"
       - "scripts/**"
       - ".github/workflows/windows-installer.yml"
+      - "package.json"
+      - "package-lock.json"
 
 jobs:
   test-linux:
@@ -53,10 +56,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No npm cache on Windows: incomplete restores have produced
+      # app-builder-bin/win/x64/app-builder.exe ENOENT mid-pack.
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
 
       - uses: actions/setup-python@v5
         with:
@@ -79,6 +83,21 @@ jobs:
           } else {
             Write-Host "WARNING: ffmpeg not on PATH after choco — installer will rely on runtime PATH"
           }
+
+      - name: Verify app-builder-bin after npm install
+        shell: pwsh
+        run: |
+          npm install
+          $exe = "node_modules\app-builder-bin\win\x64\app-builder.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Host "app-builder.exe missing after npm install — forcing reinstall"
+            npm install --no-audit --no-fund app-builder-bin@5.0.0-alpha.10 electron-builder@25.1.8
+          }
+          if (-not (Test-Path $exe)) {
+            Get-ChildItem node_modules\app-builder-bin -Recurse -ErrorAction SilentlyContinue | Select-Object -First 50 FullName
+            throw "BLOCKER: $exe still missing"
+          }
+          Write-Host "OK: $exe ($((Get-Item $exe).Length) bytes)"
 
       - name: Package Windows installer
         shell: pwsh
