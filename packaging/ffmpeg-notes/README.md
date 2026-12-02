@@ -30,6 +30,16 @@ directory (or the CI staging path) **before** `electron-builder --win nsis`.
 
 ```text
 GET http://127.0.0.1:8787/diagnostics/first-launch
+GET http://127.0.0.1:8787/connectivity
 ```
 
-Check `checks.ffmpeg` and `checks.ffprobe` are `"pass"`.
+Check `checks.ffmpeg` and `checks.ffprobe` are `"pass"`. Connectivity is
+warn-only when offline — create project / local edit never require internet.
+The desktop top bar shows **API** + **Online/Offline** after the connectivity
+build (main includes PR #8).
+
+## Rebuild marker
+
+Touched to force a Windows NSIS Actions rebuild after #8 (Online/Offline) so
+the published `windows-nsis-installer` artifact includes that UI. See
+`.github/workflows/windows-installer.yml`.
