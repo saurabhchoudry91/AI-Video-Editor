@@ -4,6 +4,19 @@ export function apiBaseUrl(): string {
   return window.avsp?.apiBaseUrl ?? DEFAULT_BASE;
 }
 
+function recoveryHint(): string {
+  const platform =
+    typeof window !== "undefined" ? window.avsp?.platform : undefined;
+  if (platform === "win32") {
+    return (
+      "Quit and relaunch the app (first start can take a minute). " +
+      "If it persists: free port 8787, then reinstall from the latest " +
+      "GitHub Actions artifact windows-nsis-installer, or run scripts\\dev-api.ps1."
+    );
+  }
+  return "Start it with ./scripts/dev-api.sh or relaunch the desktop app.";
+}
+
 function formatNetworkError(url: string, err: unknown): Error {
   const base =
     err instanceof Error && err.message
@@ -13,7 +26,7 @@ function formatNetworkError(url: string, err: unknown): Error {
   // down, blocked by CORS/CSP, or the host resolved to an unreachable address.
   return new Error(
     `${base} (${url}). Is the local API running at ${apiBaseUrl()}? ` +
-      "Start it with ./scripts/dev-api.sh or relaunch the desktop app.",
+      recoveryHint(),
   );
 }
 
