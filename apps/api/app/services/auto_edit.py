@@ -152,8 +152,16 @@ def create_auto_edit(
     burn_captions: bool = False,
     soft_captions: bool = True,
     music_asset_id: str | None = None,
+    export_aspect: str | None = None,
+    platform: str | None = None,
+    target_lufs: float = -14.0,
+    target_tp: float = -1.0,
+    ducking_db: float = -10.0,
+    protect_speech: bool = True,
     on_progress: ProgressCb | None = None,
 ) -> dict[str, Any]:
+    from app.services.formats import resolve_export_aspect
+
     if transition not in {"cut", "fade", "crossfade"}:
         transition = "cut"
 
@@ -174,7 +182,16 @@ def create_auto_edit(
     if on_progress:
         on_progress(0.35, "Loading speech protection")
     transcript = repo.get_transcript(asset_id)
-    speech = _speech_ranges(transcript)
+    speech = _speech_ranges(transcript) if protect_speech else []
+    if not protect_speech and transcript:
+        flags_pre = [
+            {
+                "type": "speech_protection_disabled",
+                "message": "protect_speech=false — silence cuts may remove dialogue",
+            }
+        ]
+    else:
+        flags_pre = []
     scenes = repo.list_scenes(asset_id)
 
     if on_progress:
@@ -185,6 +202,13 @@ def create_auto_edit(
         speech=speech,
         scenes=scenes or None,
     )
+    flags = flags_pre + flags
+
+    resolved_aspect = resolve_export_aspect(
+        export_aspect=export_aspect,
+        platform=platform,
+        fallback=None,
+    )
 
     edl = {
         "version": 1,
@@ -194,8 +218,11 @@ def create_auto_edit(
         "segments": keep,
         "silences": silences,
         "speech_protected": [{"start_ms": a, "end_ms": b} for a, b in speech],
+        "protect_speech": protect_speech,
         "transition": transition,
         "jump_cuts": len(keep) > 1,
+        "platform": platform,
+        "export_aspect": resolved_aspect,
     }
 
     now = utc_now()
@@ -211,13 +238,13 @@ def create_auto_edit(
             "colour_preset": colour_preset,
             "burn_captions": 1 if burn_captions else 0,
             "soft_captions": 1 if soft_captions else 0,
-            "target_lufs": -14.0,
-            "target_tp": -1.0,
+            "target_lufs": float(target_lufs),
+            "target_tp": float(target_tp),
             "edl_json": json.dumps(edl),
             "flags_json": json.dumps(flags),
             "caption_path": None,
             "music_asset_id": music_asset_id,
-            "ducking_db": -10.0,
+            "ducking_db": float(ducking_db),
         }
     )
     if on_progress:

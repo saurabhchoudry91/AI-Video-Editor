@@ -251,11 +251,21 @@ export async function createAutoEdit(
     burn_captions?: boolean;
     soft_captions?: boolean;
     music_asset_id?: string | null;
+    export_aspect?: string | null;
+    platform?: string | null;
+    target_lufs?: number;
+    target_tp?: number;
+    ducking_db?: number;
+    protect_speech?: boolean;
     sync?: boolean;
   },
 ): Promise<{
   decision: EditDecision;
-  edl: { segments: Array<{ start_ms: number; end_ms: number }> };
+  edl: {
+    segments: Array<{ start_ms: number; end_ms: number }>;
+    export_aspect?: string | null;
+    platform?: string | null;
+  };
   flags: Array<{ type: string; message?: string }>;
 }> {
   return fetchJson(`/projects/${projectId}/auto-edit`, {
@@ -278,8 +288,13 @@ export async function renderEditDecision(
   sync = true,
 ): Promise<{
   export: ExportRecord;
-  probe: { duration_ms: number | null };
+  probe: {
+    duration_ms: number | null;
+    width?: number | null;
+    height?: number | null;
+  };
   grade: { id: string };
+  export_aspect?: string | null;
 }> {
   return fetchJson(
     `/edit-decisions/${decisionId}/render?sync=${sync ? "true" : "false"}`,

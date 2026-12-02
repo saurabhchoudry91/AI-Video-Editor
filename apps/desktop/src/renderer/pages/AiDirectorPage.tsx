@@ -169,7 +169,14 @@ export function AiDirectorPage() {
           </label>
           <label>
             Platform
-            <input value={platform} onChange={(e) => setPlatform(e.target.value)} />
+            <select value={platform} onChange={(e) => setPlatform(e.target.value)}>
+              <option value="youtube">YouTube (16:9)</option>
+              <option value="youtube_shorts">YouTube Shorts (9:16)</option>
+              <option value="instagram_reels">Instagram Reel (9:16)</option>
+              <option value="facebook">Facebook (16:9)</option>
+              <option value="facebook_feed">Facebook Feed (1:1)</option>
+              <option value="linkedin">LinkedIn (16:9)</option>
+            </select>
           </label>
           <label>
             Style / instructions

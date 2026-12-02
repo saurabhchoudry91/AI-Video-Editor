@@ -19,6 +19,8 @@ type Clip = {
   id: string;
   track_id: string;
   asset_id: string;
+  source_in_ms: number;
+  source_out_ms: number;
   timeline_in_ms: number;
   timeline_out_ms: number;
   transition?: string;
@@ -153,27 +155,23 @@ export function TimelinePage() {
     if (!timelineId || !selected) return;
     const clip = clips.find((c) => c.id === selected);
     if (!clip) return;
-    const payload =
-      edge === "in"
-        ? { clip_id: selected, source_in_ms: Math.max(0, delta) }
-        : {
-            clip_id: selected,
-            source_out_ms:
-              clip.timeline_out_ms - clip.timeline_in_ms + Math.max(100, delta),
-          };
-    // For out trim, compute absolute source_out from current duration
-    if (edge === "out") {
-      const dur = clip.timeline_out_ms - clip.timeline_in_ms;
-      payload.source_out_ms = Math.max(100, dur + delta);
+    const srcIn = clip.source_in_ms ?? 0;
+    const srcOut =
+      clip.source_out_ms ??
+      srcIn + Math.max(1, clip.timeline_out_ms - clip.timeline_in_ms);
+    let nextIn = srcIn;
+    let nextOut = srcOut;
+    if (edge === "in") {
+      // Positive delta pushes in-point later (shorten); negative pulls earlier.
+      nextIn = Math.max(0, srcIn + delta);
+      if (nextOut - nextIn < 200) nextIn = Math.max(0, nextOut - 200);
+    } else {
+      nextOut = Math.max(srcIn + 200, srcOut + delta);
     }
     const view = await timelineOp(timelineId, "trim", {
       clip_id: selected,
-      ...(edge === "in"
-        ? { source_in_ms: 0, source_out_ms: Math.max(200, clip.timeline_out_ms - clip.timeline_in_ms - 200) }
-        : {
-            source_in_ms: 0,
-            source_out_ms: Math.max(200, clip.timeline_out_ms - clip.timeline_in_ms + delta),
-          }),
+      source_in_ms: nextIn,
+      source_out_ms: nextOut,
     });
     await applyView(view);
   }

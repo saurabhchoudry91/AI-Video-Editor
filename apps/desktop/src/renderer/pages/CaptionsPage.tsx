@@ -67,9 +67,9 @@ export function CaptionsPage() {
     <div className="panel">
       <h2>Captions</h2>
       <p className="muted">
-        Builds English SRT from transcripts (sentence/segment level). Soft sidecar
-        on export; burn-in available via Auto Edit render. In-app cue editor is
-        not implemented yet.
+        Builds English SRT + ASS from transcripts (sentence/segment level). Soft
+        sidecar on export; burn-in available via Auto Edit render. In-app cue
+        editor is not implemented yet.
       </p>
       <div className="form-stack">
         <label>
@@ -110,7 +110,7 @@ export function CaptionsPage() {
         </label>
         <div className="btn-row">
           <button type="button" className="btn primary" onClick={() => void generate()}>
-            Generate SRT
+            Generate SRT + ASS
           </button>
           <button type="button" className="btn" onClick={() => void refreshList()}>
             List tracks
@@ -123,8 +123,8 @@ export function CaptionsPage() {
           </Link>
         </div>
         <div className="stub-note">
-          Editable caption timeline UI: Not implemented yet — edit the SRT file
-          externally.
+          Editable caption timeline UI: Not implemented yet — edit the SRT/ASS
+          files externally.
         </div>
         {note ? <p className="muted">{note}</p> : null}
         {error ? <p className="error-text">{error}</p> : null}

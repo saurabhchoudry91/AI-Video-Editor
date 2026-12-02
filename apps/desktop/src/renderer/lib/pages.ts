@@ -197,3 +197,11 @@ export function groupPages(pages: AppPage[] = APP_PAGES): Record<string, AppPage
     return acc;
   }, {});
 }
+
+/** True when NavLink should use `end` so nested routes do not keep the parent active. */
+export function navLinkEnd(path: string, pages: AppPage[] = APP_PAGES): boolean {
+  if (path === "/") return true;
+  return pages.some(
+    (other) => other.path !== path && other.path.startsWith(`${path}/`),
+  );
+}

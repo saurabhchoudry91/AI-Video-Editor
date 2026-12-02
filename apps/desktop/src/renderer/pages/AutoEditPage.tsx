@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   createAutoEdit,
+  fetchColourPresets,
   getActiveProjectId,
   listAssets,
   listEditDecisions,
@@ -13,6 +14,14 @@ import {
   type Project,
 } from "@/lib/api";
 
+const PLATFORMS = [
+  { id: "youtube", label: "YouTube (16:9)" },
+  { id: "youtube_shorts", label: "YouTube Shorts (9:16)" },
+  { id: "instagram_reels", label: "Instagram Reel (9:16)" },
+  { id: "facebook", label: "Facebook (16:9)" },
+  { id: "facebook_feed", label: "Facebook Feed (1:1)" },
+];
+
 export function AutoEditPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState(getActiveProjectId() ?? "");
@@ -20,6 +29,11 @@ export function AutoEditPage() {
   const [assetId, setAssetId] = useState("");
   const [transition, setTransition] = useState("cut");
   const [preset, setPreset] = useState("natural");
+  const [colourPresets, setColourPresets] = useState<
+    Array<{ id: string; label: string }>
+  >([]);
+  const [platform, setPlatform] = useState("youtube");
+  const [protectSpeech, setProtectSpeech] = useState(true);
   const [decisions, setDecisions] = useState<EditDecision[]>([]);
   const [log, setLog] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,6 +47,19 @@ export function AutoEditPage() {
         setActiveProjectId(active);
       }
     });
+    void fetchColourPresets()
+      .then((list) => {
+        setColourPresets(list.map((p) => ({ id: p.id, label: p.label })));
+        if (list.some((p) => p.id === "natural")) setPreset("natural");
+      })
+      .catch(() => {
+        setColourPresets([
+          { id: "natural", label: "Natural" },
+          { id: "cinematic", label: "Cinematic" },
+          { id: "cool", label: "Cool" },
+          { id: "warm", label: "Warm" },
+        ]);
+      });
   }, []);
 
   useEffect(() => {
@@ -58,11 +85,18 @@ export function AutoEditPage() {
         colour_preset: preset,
         soft_captions: true,
         burn_captions: false,
+        platform,
+        protect_speech: protectSpeech,
+        target_lufs: -14,
+        target_tp: -1,
         sync: true,
       });
       const flags = result.flags ?? [];
+      const aspect = (result.edl as { export_aspect?: string }).export_aspect;
       setLog(
-        `Ready: ${result.edl.segments.length} segment(s), ${flags.length} flag(s).\n` +
+        `Ready: ${result.edl.segments.length} segment(s), ${flags.length} flag(s)` +
+          (aspect ? `, aspect ${aspect}` : "") +
+          `.\n` +
           flags.map((f) => `• ${f.type}: ${f.message ?? ""}`).join("\n"),
       );
       setDecisions(await listEditDecisions(projectId));
@@ -80,7 +114,8 @@ export function AutoEditPage() {
       const result = await renderEditDecision(id, true);
       setLog(
         `Export ${result.export.status}: ${result.export.output_path}\n` +
-          `Duration ${result.probe.duration_ms} ms · grade ${result.grade.id}`,
+          `Duration ${result.probe.duration_ms} ms · grade ${result.grade.id}` +
+          (` · ${result.probe.width}×${result.probe.height}`),
       );
     } catch (err) {
       setLog(err instanceof Error ? err.message : String(err));
@@ -96,7 +131,7 @@ export function AutoEditPage() {
         <p className="muted">
           Removes long pauses conservatively, protects transcript speech, and
           assembles scene-aware keep segments. Uncertain cuts are flagged — never
-          silently dropped.
+          silently dropped. Platform aspect is applied on render.
         </p>
         <div className="form-stack">
           <label>
@@ -128,6 +163,16 @@ export function AutoEditPage() {
             </select>
           </label>
           <label>
+            Platform / aspect
+            <select value={platform} onChange={(e) => setPlatform(e.target.value)}>
+              {PLATFORMS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Transition
             <select value={transition} onChange={(e) => setTransition(e.target.value)}>
               <option value="cut">Cut</option>
@@ -138,11 +183,28 @@ export function AutoEditPage() {
           <label>
             Colour preset
             <select value={preset} onChange={(e) => setPreset(e.target.value)}>
-              <option value="natural">Natural</option>
-              <option value="cinematic">Cinematic</option>
-              <option value="cool">Cool</option>
-              <option value="warm">Warm</option>
+              {(colourPresets.length
+                ? colourPresets
+                : [
+                    { id: "natural", label: "Natural" },
+                    { id: "cinematic", label: "Cinematic" },
+                    { id: "cool", label: "Cool" },
+                    { id: "warm", label: "Warm" },
+                  ]
+              ).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
             </select>
+          </label>
+          <label style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            <input
+              type="checkbox"
+              checked={protectSpeech}
+              onChange={(e) => setProtectSpeech(e.target.checked)}
+            />
+            Protect speech (skip silence cuts over transcript windows)
           </label>
           <div className="btn-row">
             <button
@@ -163,7 +225,7 @@ export function AutoEditPage() {
           <div className="stub-note">
             Need natural-language directing? Use{" "}
             <Link to="/ai-director">AI Director</Link> (offline rule-based +
-            consent-gated cloud stubs).
+            consent-gated cloud stubs). Loudness targets: −14 LUFS / −1 dBTP.
           </div>
         </div>
         {log ? <pre className="log-block">{log}</pre> : null}
