@@ -4,18 +4,42 @@ export function apiBaseUrl(): string {
   return window.avsp?.apiBaseUrl ?? DEFAULT_BASE;
 }
 
+function formatNetworkError(url: string, err: unknown): Error {
+  const base =
+    err instanceof Error && err.message
+      ? err.message
+      : "Failed to fetch";
+  // Chromium's opaque TypeError("Failed to fetch") usually means the API is
+  // down, blocked by CORS/CSP, or the host resolved to an unreachable address.
+  return new Error(
+    `${base} (${url}). Is the local API running at ${apiBaseUrl()}? ` +
+      "Start it with ./scripts/dev-api.sh or relaunch the desktop app.",
+  );
+}
+
 export async function fetchJson<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(`${apiBaseUrl()}${path}`, {
-    ...init,
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
+  const url = `${apiBaseUrl()}${path}`;
+  const headers = new Headers(init?.headers);
+  if (!headers.has("Accept")) {
+    headers.set("Accept", "application/json");
+  }
+  // Only set JSON Content-Type when sending a body — avoids CORS preflight on
+  // simple GETs (health poll) while still supporting POST/PATCH JSON bodies.
+  if (init?.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      headers,
+    });
+  } catch (err) {
+    throw formatNetworkError(url, err);
+  }
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
     try {
