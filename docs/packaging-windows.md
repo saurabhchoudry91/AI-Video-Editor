@@ -82,12 +82,20 @@ $env:AVSP_FFMPEG_SRC = "C:\path\to\ffmpeg\bin"
 After install / during smoke tests:
 
 ```text
+GET http://127.0.0.1:8787/health
+GET http://127.0.0.1:8787/connectivity
 GET http://127.0.0.1:8787/diagnostics/first-launch
 ```
 
-Or Settings → **First-launch diagnostics** in the desktop UI.
+Or Settings → **First-launch diagnostics** / **Connectivity** in the desktop UI.
 
-Checks: API health, ffmpeg/ffprobe, disk free space, GPU detect, required Python imports, writable data paths.
+Checks: API health, ffmpeg/ffprobe, disk free space, GPU detect, required Python imports, writable data paths, **internet reachability** (warn-only when offline — create project / local edit stay available).
+
+### Install → API up → optional online
+
+1. Install NSIS → launch app (Electron spawns `python-runtime` + waits for `/health` up to 60s).
+2. Top bar shows **API v…** (local) and **Online/Offline** (internet probe).
+3. Offline: full local workflow. Online: optional cloud provider stubs may show `online_ready` only with key + consent; strategy generation still falls back to rule-based unless a future release enables real cloud calls.
 
 ## Local Windows test checklist
 

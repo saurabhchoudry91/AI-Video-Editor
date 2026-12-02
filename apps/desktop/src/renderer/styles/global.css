@@ -178,6 +178,13 @@ a {
   font-size: 0.85rem;
 }
 
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: flex-end;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -205,6 +212,10 @@ a {
 
 .status-dot.err {
   background: var(--danger);
+}
+
+.status-dot.warn {
+  background: var(--warn, #e6b84d);
 }
 
 .page {

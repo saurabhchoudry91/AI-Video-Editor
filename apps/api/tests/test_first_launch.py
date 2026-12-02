@@ -18,7 +18,16 @@ def test_first_launch_endpoint_shape(client: TestClient):
     assert body["status"] in ("pass", "warn", "fail")
     assert "ok" in body
     assert "checks" in body
-    for key in ("health", "ffmpeg", "ffprobe", "disk", "gpu", "dependencies", "paths"):
+    for key in (
+        "health",
+        "ffmpeg",
+        "ffprobe",
+        "disk",
+        "gpu",
+        "dependencies",
+        "paths",
+        "connectivity",
+    ):
         assert key in body["checks"]
         assert "status" in body["checks"][key]
     assert body["checks"]["health"]["status"] == "pass"
