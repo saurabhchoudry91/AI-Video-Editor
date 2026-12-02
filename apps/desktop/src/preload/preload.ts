@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld("avsp", {
     apiRoot: string;
     apiPython: string;
     ffmpegDir: string | null;
+    pythonRuntime: string | null;
+    venvSitePackages: string | null;
   }> => ipcRenderer.invoke("avsp:get-paths"),
 });
 

@@ -11,6 +11,8 @@ interface AvspBridge {
     apiRoot: string;
     apiPython: string;
     ffmpegDir: string | null;
+    pythonRuntime: string | null;
+    venvSitePackages: string | null;
   }>;
 }
 

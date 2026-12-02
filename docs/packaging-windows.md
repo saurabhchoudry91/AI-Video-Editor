@@ -18,11 +18,13 @@
 
 ## Python backend packaging strategy
 
-**Chosen approach: bundled venv** (implemented).
+**Chosen approach: bundled venv site-packages + relocatable `python-runtime`** (implemented).
 
-1. On Windows (local or CI), `prepare-api-bundle.ps1` creates `apps/api/.venv` and stages it under `packaging/staging/api`.
-2. `package-windows.ps1` selects `electron-builder.windows.yml` (checked-in) which points `extraResources` at that staging tree (including `.venv`). It does **not** rewrite YAML with regex — that previously caused `bad indentation of a sequence entry` in CI.
-3. Electron main resolves `resources/api/.venv/Scripts/python.exe` when packaged and sets `AVSP_PACKAGED=1`, `AVSP_DATA_DIR` under `userData`, and `AVSP_FFMPEG_DIR` when `resources/ffmpeg` exists.
+1. On Windows (local or CI), `prepare-api-bundle.ps1` creates `apps/api/.venv`, stages API sources + `.venv` under `packaging/staging/api`, then copies `sys.base_prefix` into `packaging/staging/api/python-runtime` (stdlib/DLLs). It verifies `PYTHONHOME=python-runtime` + `PYTHONPATH=api;.venv\Lib\site-packages` can `import fastapi, uvicorn`.
+2. `package-windows.ps1` selects `electron-builder.windows.yml` (checked-in) which points `extraResources` at that staging tree (including `.venv` **and** `python-runtime`). It does **not** rewrite YAML with regex — that previously caused `bad indentation of a sequence entry` in CI. Packaging **fails** if `python-runtime\python.exe` is missing.
+3. Packaged Electron prefers `resources/api/python-runtime/python.exe` with `PYTHONHOME` / `PYTHONPATH` (not the CI-path `pyvenv.cfg` home). It sets `AVSP_PACKAGED=1`, `AVSP_DATA_DIR` under `userData`, and `AVSP_FFMPEG_DIR` when `resources/ffmpeg` exists. First-launch waits up to 60s for `/health` and shows a recovery dialog if the API never comes up.
+
+**Why not venv alone?** A venv built on `windows-latest` embeds `home = C:\hostedtoolcache\...` in `pyvenv.cfg`. That path does not exist on user PCs, so `Scripts\python.exe -m uvicorn` dies immediately → UI `Failed to fetch` on New Project.
 
 ### app-builder.exe ENOENT (Windows CI)
 

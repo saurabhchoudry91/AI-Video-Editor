@@ -13,7 +13,20 @@ describe("fetchJson", () => {
       vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
     );
     await expect(fetchJson("/projects")).rejects.toThrow(
-      /Failed to fetch \(http:\/\/127\.0\.0\.1:8787\/projects\).*dev-api\.sh/i,
+      /Failed to fetch \(http:\/\/127\.0\.0\.1:8787\/projects\).*local API running/i,
+    );
+  });
+
+  it("uses Windows recovery copy when platform is win32", async () => {
+    vi.stubGlobal("window", {
+      avsp: { platform: "win32", apiBaseUrl: "http://127.0.0.1:8787" },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+    );
+    await expect(fetchJson("/projects")).rejects.toThrow(
+      /windows-nsis-installer|dev-api\.ps1/i,
     );
   });
 

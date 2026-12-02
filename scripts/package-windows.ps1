@@ -41,18 +41,26 @@ Ensure-AppBuilderBin -Reason "after npm install"
 Write-Host "==> Production desktop build"
 npm run build --workspace=apps/desktop
 
-Write-Host "==> Prepare API venv bundle (bundled-venv strategy)"
+Write-Host "==> Prepare API venv bundle (bundled-venv + relocatable python-runtime)"
 & (Join-Path $Root "scripts\windows\prepare-api-bundle.ps1")
 
 # Prefer the checked-in Windows config (staging API + venv). Never rewrite YAML
 # with regex — that previously left bad indentation on filter sequence entries.
 $StageApi = Join-Path $Root "packaging\staging\api"
+$RuntimePy = Join-Path $StageApi "python-runtime\python.exe"
+$SitePkgs = Join-Path $StageApi ".venv\Lib\site-packages"
+if (-not (Test-Path $RuntimePy)) {
+  throw "BLOCKER: missing $RuntimePy — prepare-api-bundle.ps1 must stage python-runtime"
+}
+if (-not (Test-Path $SitePkgs)) {
+  throw "BLOCKER: missing $SitePkgs — prepare-api-bundle.ps1 must stage the venv"
+}
 $BuilderYml = Join-Path $Root "apps\desktop\electron-builder.yml"
 $WindowsYml = Join-Path $Root "apps\desktop\electron-builder.windows.yml"
 $ConfigPath = $BuilderYml
 if ((Test-Path $StageApi) -and (Test-Path $WindowsYml)) {
   $ConfigPath = $WindowsYml
-  Write-Host "Using staging API bundle with venv via electron-builder.windows.yml"
+  Write-Host "Using staging API bundle with venv + python-runtime via electron-builder.windows.yml"
 } elseif (Test-Path $StageApi) {
   Write-Host "WARNING: staging API present but electron-builder.windows.yml missing; using base config (venv excluded)."
 }

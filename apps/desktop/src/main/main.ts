@@ -7,13 +7,15 @@ import path from "node:path";
 const API_HOST = "127.0.0.1";
 const API_PORT = "8787";
 const API_ORIGIN = `http://${API_HOST}:${API_PORT}`;
-const API_READY_TIMEOUT_MS = 20_000;
+/** Packaged cold start imports OpenCV/MediaPipe — allow a long first boot. */
+const API_READY_TIMEOUT_MS = 60_000;
 const API_WATCHDOG_MS = 4_000;
 
 let mainWindow: BrowserWindow | null = null;
 let apiProcess: ChildProcessWithoutNullStreams | null = null;
 let apiWatchdog: NodeJS.Timeout | null = null;
 let shuttingDown = false;
+let lastApiPython = "";
 
 function isPackaged(): boolean {
   return app.isPackaged;
@@ -35,7 +37,7 @@ function apiRoot(): string {
   return path.join(resourceRoot(), "apps", "api");
 }
 
-function apiPython(): string {
+function venvPython(): string {
   const win = process.platform === "win32";
   const candidates = [
     path.join(
@@ -45,12 +47,77 @@ function apiPython(): string {
       win ? "python.exe" : "python",
     ),
     // Frozen / alternate layout (optional future PyInstaller drop-in)
-    path.join(apiRoot(), win ? "runtime" : "runtime", win ? "python.exe" : "bin/python"),
+    path.join(apiRoot(), "runtime", win ? "python.exe" : "bin/python"),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
   }
   return candidates[0];
+}
+
+/** Relocatable stdlib shipped beside the venv (Windows NSIS). */
+function packagedRuntimePython(): string | null {
+  const win = process.platform === "win32";
+  const candidate = path.join(
+    apiRoot(),
+    "python-runtime",
+    win ? "python.exe" : "bin/python",
+  );
+  return fs.existsSync(candidate) ? candidate : null;
+}
+
+function venvSitePackages(): string | null {
+  const win = path.join(apiRoot(), ".venv", "Lib", "site-packages");
+  if (fs.existsSync(win)) return win;
+  // Dev Linux/mac layout
+  try {
+    const lib = path.join(apiRoot(), ".venv", "lib");
+    if (!fs.existsSync(lib)) return null;
+    for (const name of fs.readdirSync(lib)) {
+      if (name.startsWith("python")) {
+        const site = path.join(lib, name, "site-packages");
+        if (fs.existsSync(site)) return site;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function apiPython(): string {
+  return packagedRuntimePython() ?? venvPython();
+}
+
+function buildApiEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    AVSP_API_HOST: API_HOST,
+    AVSP_API_PORT: API_PORT,
+    AVSP_PACKAGED: isPackaged() ? "1" : "0",
+  };
+  delete env.VIRTUAL_ENV;
+
+  const ffDir = ffmpegDir();
+  if (ffDir) {
+    env.AVSP_FFMPEG_DIR = ffDir;
+  }
+  if (isPackaged()) {
+    const userData = app.getPath("userData");
+    env.AVSP_DATA_DIR = path.join(userData, "data");
+    env.AVSP_DB_PATH = path.join(userData, "data", "studio.db");
+  }
+
+  // Prefer relocatable runtime: CI venv home paths are not valid on user PCs.
+  const runtimePy = packagedRuntimePython();
+  const site = venvSitePackages();
+  if (runtimePy && site) {
+    env.PYTHONHOME = path.dirname(runtimePy);
+    env.PYTHONPATH = [apiRoot(), site].join(path.delimiter);
+    env.PYTHONNOUSERSITE = "1";
+  }
+
+  return env;
 }
 
 function ffmpegDir(): string | undefined {
@@ -97,33 +164,22 @@ function startLocalApi(): void {
 
   const python = apiPython();
   const cwd = apiRoot();
-  const ffDir = ffmpegDir();
+  lastApiPython = python;
 
   if (!fs.existsSync(python)) {
     console.error(
       `[api] Python runtime missing at ${python}. ` +
-        "Run bootstrap / package-windows so the API venv is present.",
+        "Windows: rebuild with scripts/windows/prepare-api-bundle.ps1 so python-runtime + .venv ship in the NSIS package. " +
+        "Dev: run ./scripts/bootstrap.sh.",
     );
     return;
   }
 
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    AVSP_API_HOST: API_HOST,
-    AVSP_API_PORT: API_PORT,
-    AVSP_PACKAGED: isPackaged() ? "1" : "0",
-  };
-  if (ffDir) {
-    env.AVSP_FFMPEG_DIR = ffDir;
-  }
-  if (isPackaged()) {
-    // Prefer a user-writable data dir next to the exe / under AppData later.
-    const userData = app.getPath("userData");
-    env.AVSP_DATA_DIR = path.join(userData, "data");
-    env.AVSP_DB_PATH = path.join(userData, "data", "studio.db");
-  }
-
-  console.log(`[api] spawning ${python} at ${cwd} → ${API_ORIGIN}`);
+  const env = buildApiEnv();
+  console.log(
+    `[api] spawning ${python} at ${cwd} → ${API_ORIGIN}` +
+      (env.PYTHONHOME ? ` (PYTHONHOME=${env.PYTHONHOME})` : ""),
+  );
   apiProcess = spawn(
     python,
     ["-m", "uvicorn", "app.main:app", "--host", API_HOST, "--port", API_PORT],
@@ -148,6 +204,27 @@ function startLocalApi(): void {
   });
 }
 
+function showApiFailureDialog(): void {
+  const runtime = packagedRuntimePython();
+  const site = venvSitePackages();
+  const lines = [
+    `Could not reach the local API at ${API_ORIGIN}.`,
+    "",
+    `Python probed: ${lastApiPython || apiPython()}`,
+    `python-runtime present: ${runtime ? "yes" : "NO"}`,
+    `venv site-packages present: ${site ? "yes" : "NO"}`,
+    "",
+    "Recovery:",
+    "1. Quit the app and relaunch (first start can take a minute).",
+    "2. Free TCP port 8787 if another program holds it.",
+    "3. Reinstall from the latest GitHub Actions artifact windows-nsis-installer on main.",
+    "4. Dev machines: run scripts\\dev-api.ps1 (or ./scripts/dev-api.sh) then retry.",
+    "",
+    "After the API is up, open Settings → First-launch diagnostics.",
+  ];
+  dialog.showErrorBox("AI Video Studio Pro — API failed to start", lines.join("\n"));
+}
+
 async function ensureLocalApi(): Promise<boolean> {
   if (await apiHealthy()) {
     console.log(`[api] already healthy at ${API_ORIGIN}`);
@@ -160,6 +237,9 @@ async function ensureLocalApi(): Promise<boolean> {
       `[api] not reachable at ${API_ORIGIN} after ${API_READY_TIMEOUT_MS}ms. ` +
         "New Project / imports will show Failed to fetch until the API is up.",
     );
+    if (isPackaged()) {
+      showApiFailureDialog();
+    }
   }
   return ready;
 }
@@ -253,6 +333,8 @@ function registerIpc(): void {
     apiPython: apiPython(),
     ffmpegDir: ffmpegDir() ?? null,
     apiBaseUrl: API_ORIGIN,
+    pythonRuntime: packagedRuntimePython(),
+    venvSitePackages: venvSitePackages(),
   }));
 }
 
