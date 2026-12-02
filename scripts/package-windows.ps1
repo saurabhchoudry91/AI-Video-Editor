@@ -6,6 +6,7 @@ Set-Location $Root
 
 Write-Host "==> AI Video Studio Pro — Windows NSIS package"
 Write-Host "Host: $([System.Environment]::OSVersion.VersionString)"
+Write-Host "Build marker: includes Online/Offline connectivity UI (PR #8+) + relocatable python-runtime (PR #7)"
 
 function Get-AppBuilderExe {
   return (Join-Path $Root "node_modules\app-builder-bin\win\x64\app-builder.exe")

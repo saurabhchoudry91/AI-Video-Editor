@@ -1,5 +1,9 @@
 name: Windows installer
 
+# Path filters must stay broad enough that API/desktop packaging changes always
+# rebuild NSIS. If a main merge matching these paths somehow skips Actions,
+# touch this file or packaging/** and open a tiny PR (workflow_dispatch may be
+# forbidden for the cloud agent token — HTTP 403).
 on:
   workflow_dispatch:
   push:
