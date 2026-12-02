@@ -63,9 +63,17 @@ def build_director_plan(
                 "External provider requires consent_external=true before any cloud call. "
                 + OFFLINE_LIMITS
             )
-        # Phase 4: still do not send; force rule-based execution after consent check message
+        from app.services.connectivity import probe_internet
+
+        net = probe_internet(timeout_s=1.5)
+        if not net.get("online"):
+            raise ProviderError(
+                "External provider requires internet connectivity. "
+                "Local rule-based director still works offline — switch provider to rule_based."
+            )
+        # Strategy generation remains stubbed: record consent + online, execute rule-based.
         provider = get_provider("rule_based")
-        provider_name = "rule_based_with_consent_recorded"
+        provider_name = "rule_based_with_consent_online"
 
     if on_progress:
         on_progress(0.1, "Collecting representations (scenes/transcript/silence)")

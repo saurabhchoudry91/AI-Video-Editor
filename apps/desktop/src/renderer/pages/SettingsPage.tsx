@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import {
   fetchJson,
   firstLaunchDiagnostics,
+  getConnectivity,
   listProviders,
   optimizeCleanup,
   optimizeDiagnostics,
   setProviderFlags,
+  type ConnectivityResponse,
   type FirstLaunchDiagnostics,
   type HardwareResponse,
 } from "@/lib/api";
@@ -39,6 +41,9 @@ export function SettingsPage() {
   const [diag, setDiag] = useState<Record<string, unknown> | null>(null);
   const [cleanupLog, setCleanupLog] = useState<string | null>(null);
   const [firstLaunch, setFirstLaunch] = useState<FirstLaunchDiagnostics | null>(
+    null,
+  );
+  const [connectivity, setConnectivity] = useState<ConnectivityResponse | null>(
     null,
   );
 
@@ -77,6 +82,11 @@ export function SettingsPage() {
         if (!cancelled) setFirstLaunch(d);
       })
       .catch(() => undefined);
+    void getConnectivity()
+      .then((c) => {
+        if (!cancelled) setConnectivity(c);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -88,8 +98,32 @@ export function SettingsPage() {
         <h2>Settings</h2>
         <p className="muted">
           Hardware detection plus AI provider flags. API keys are never stored in
-          source or logs — use environment / OS secure storage later.
+          source or logs — use environment / OS secure storage later. Create
+          project and local edit never require internet.
         </p>
+      </div>
+
+      <div className="panel">
+        <h2>Connectivity</h2>
+        <p className="muted">
+          Local API stays on this PC. When the PC has internet, optional cloud
+          stubs can be marked online — still consent-gated; offline rule-based
+          Director remains the default.
+        </p>
+        {connectivity ? (
+          <ul className="list-plain">
+            <li>
+              Internet:{" "}
+              <strong>{connectivity.online ? "online" : "offline"}</strong>
+              {connectivity.latency_ms != null
+                ? ` · ${connectivity.latency_ms} ms probe`
+                : ""}
+            </li>
+            <li className="muted">{connectivity.message}</li>
+          </ul>
+        ) : (
+          <p className="muted">Checking reachability…</p>
+        )}
       </div>
 
       <div className="panel">

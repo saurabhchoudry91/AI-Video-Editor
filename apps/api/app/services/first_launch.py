@@ -16,6 +16,7 @@ from typing import Any
 
 import app.config as config
 from app.services import hardware
+from app.services.connectivity import probe_internet
 from app.services.subprocess_util import resolve_binary
 
 # Soft thresholds — informational only (never block the API).
@@ -37,8 +38,9 @@ def run_first_launch_diagnostics() -> dict[str, Any]:
     gpu = _gpu_check(hw.get("gpu") or [])
     deps = _dependency_checks()
     paths = _path_checks()
+    net = _connectivity_check()
 
-    checks = [ffmpeg, ffprobe, disk, gpu, deps, paths]
+    checks = [ffmpeg, ffprobe, disk, gpu, deps, paths, net]
     overall = _overall_status(checks)
 
     return {
@@ -58,6 +60,12 @@ def run_first_launch_diagnostics() -> dict[str, Any]:
             "gpu": gpu,
             "dependencies": deps,
             "paths": paths,
+            "connectivity": net,
+        },
+        "connectivity": {
+            "online": net.get("online"),
+            "status": net.get("net_status"),
+            "message": net.get("message"),
         },
         "hardware": hw,
         "runtime": {
@@ -66,8 +74,27 @@ def run_first_launch_diagnostics() -> dict[str, Any]:
             "cwd": str(Path.cwd()),
             "packaged_hint": bool(os.environ.get("AVSP_PACKAGED")),
             "ffmpeg_dir_env": os.environ.get("AVSP_FFMPEG_DIR"),
+            "python_runtime_present": (
+                (Path.cwd() / "python-runtime" / ("python.exe" if platform.system() == "Windows" else "bin/python")).exists()
+                or (Path(sys.executable).resolve().parent.parent.name == "python-runtime")
+            ),
         },
         "recommendations": _recommendations(checks),
+    }
+
+
+def _connectivity_check() -> dict[str, Any]:
+    probe = probe_internet()
+    online = bool(probe.get("online"))
+    return {
+        "id": "connectivity",
+        "status": "pass" if online else "warn",
+        "online": online,
+        "net_status": probe.get("status"),
+        "latency_ms": probe.get("latency_ms"),
+        "probe_url": probe.get("probe_url"),
+        "message": probe.get("message"),
+        # Offline is never a hard failure — local create/edit must keep working.
     }
 
 
@@ -218,6 +245,9 @@ def _path_checks() -> dict[str, Any]:
 
 def _expected_venv_python(api_root: Path) -> str | None:
     win = platform.system() == "Windows"
+    runtime = api_root / "python-runtime" / ("python.exe" if win else "bin/python")
+    if runtime.exists():
+        return str(runtime)
     candidate = api_root / ".venv" / ("Scripts" if win else "bin") / (
         "python.exe" if win else "python"
     )
@@ -264,6 +294,11 @@ def _recommendations(checks: list[dict[str, Any]]) -> list[str]:
         tips.append(
             "Ensure the install directory is writable or set AVSP_DATA_DIR to a "
             "user-writable folder."
+        )
+    if by_id.get("connectivity", {}).get("online") is False:
+        tips.append(
+            "Internet offline — local create/edit still works. Optional cloud "
+            "providers (OpenAI/Anthropic) need network + explicit consent when online."
         )
     if not tips:
         tips.append("No action required — ready for import → Auto Edit → export.")

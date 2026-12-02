@@ -244,6 +244,20 @@ async function ensureLocalApi(): Promise<boolean> {
   return ready;
 }
 
+function killApiProcessOnly(): void {
+  if (!apiProcess) return;
+  const child = apiProcess;
+  apiProcess = null;
+  if (process.platform === "win32") {
+    spawn("taskkill", ["/pid", String(child.pid), "/f", "/t"], {
+      shell: false,
+      windowsHide: true,
+    });
+  } else {
+    child.kill("SIGTERM");
+  }
+}
+
 function startApiWatchdog(): void {
   if (apiWatchdog) return;
   apiWatchdog = setInterval(() => {
@@ -251,9 +265,12 @@ function startApiWatchdog(): void {
       if (shuttingDown) return;
       if (await apiHealthy()) return;
       console.warn("[api] watchdog: health check failed — attempting restart");
-      if (!apiProcess) {
-        startLocalApi();
+      // Child may be wedged (alive but not serving /health) — force respawn.
+      if (apiProcess) {
+        killApiProcessOnly();
+        await new Promise((r) => setTimeout(r, 400));
       }
+      startLocalApi();
     })();
   }, API_WATCHDOG_MS);
   // Do not keep the event loop alive solely for the watchdog after quit.

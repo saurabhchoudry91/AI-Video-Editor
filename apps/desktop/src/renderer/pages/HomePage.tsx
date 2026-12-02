@@ -26,6 +26,10 @@ export function HomePage() {
                 : "offline — start with scripts/dev-api.sh"}
           </li>
           <li>
+            Internet: optional — when online, cloud stubs can be consent-gated;
+            create project / local edit never need the network.
+          </li>
+          <li>
             Interactive pages: {implemented}
             {pending > 0 ? ` · still stubbed: ${pending}` : " · no full-page stubs"}
           </li>

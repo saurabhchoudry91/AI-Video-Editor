@@ -66,11 +66,23 @@ export async function fetchJson<T>(
   return (await res.json()) as T;
 }
 
+export interface ConnectivityResponse {
+  online: boolean;
+  status: string;
+  checked_at?: string;
+  latency_ms?: number | null;
+  probe_url?: string | null;
+  message?: string;
+  offline_first?: boolean;
+}
+
 export interface HealthResponse {
   status: string;
   service: string;
   version: string;
   schema_version: number;
+  mode?: string;
+  connectivity?: ConnectivityResponse;
 }
 
 export interface HardwareResponse {
@@ -939,10 +951,19 @@ export interface FirstLaunchDiagnostics {
   recommendations: string[];
   runtime?: Record<string, unknown>;
   hardware?: HardwareResponse;
+  connectivity?: {
+    online?: boolean;
+    status?: string;
+    message?: string;
+  };
 }
 
 export async function firstLaunchDiagnostics(): Promise<FirstLaunchDiagnostics> {
   return fetchJson<FirstLaunchDiagnostics>("/diagnostics/first-launch");
+}
+
+export async function getConnectivity(): Promise<ConnectivityResponse> {
+  return fetchJson<ConnectivityResponse>("/connectivity");
 }
 
 export async function optimizeDiagnostics(): Promise<Record<string, unknown>> {

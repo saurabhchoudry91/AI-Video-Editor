@@ -137,6 +137,14 @@ class OllamaProvider(DirectorProvider):
         return base
 
 
+def _cloud_status(*, has_key: bool, online: bool) -> str:
+    if not online:
+        return "offline — local rule-based path remains available"
+    if not has_key:
+        return "online — set API key env to enable stub readiness"
+    return "online_ready — consent still required before any cloud call"
+
+
 class OpenAIProvider(DirectorProvider):
     name = "openai"
 
@@ -144,15 +152,20 @@ class OpenAIProvider(DirectorProvider):
         return bool(os.environ.get("AVSP_OPENAI_API_KEY"))
 
     def describe(self) -> dict[str, Any]:
+        from app.services.connectivity import probe_internet
+
+        online = bool(probe_internet(timeout_s=1.5).get("online"))
+        has_key = self.available()
         return {
             "id": self.name,
             "label": "OpenAI (optional)",
-            "available": self.available(),
+            "available": has_key and online,
             "requires_consent": True,
             "requires_network": True,
-            "has_credential": self.available(),
-            "limits": "Cloud. Requires consent gate. Credentials via env/secure store only — never logged.",
-            "status": "stub",
+            "has_credential": has_key,
+            "internet_online": online,
+            "limits": "Cloud. Requires internet + consent gate. Credentials via env/secure store only — never logged.",
+            "status": _cloud_status(has_key=has_key, online=online),
         }
 
     def propose_strategy(self, context: dict[str, Any]) -> dict[str, Any]:
@@ -168,15 +181,20 @@ class AnthropicProvider(DirectorProvider):
         return bool(os.environ.get("AVSP_ANTHROPIC_API_KEY"))
 
     def describe(self) -> dict[str, Any]:
+        from app.services.connectivity import probe_internet
+
+        online = bool(probe_internet(timeout_s=1.5).get("online"))
+        has_key = self.available()
         return {
             "id": self.name,
             "label": "Anthropic (optional)",
-            "available": self.available(),
+            "available": has_key and online,
             "requires_consent": True,
             "requires_network": True,
-            "has_credential": self.available(),
-            "limits": "Cloud. Requires consent gate. Credentials via env/secure store only — never logged.",
-            "status": "stub",
+            "has_credential": has_key,
+            "internet_online": online,
+            "limits": "Cloud. Requires internet + consent gate. Credentials via env/secure store only — never logged.",
+            "status": _cloud_status(has_key=has_key, online=online),
         }
 
     def propose_strategy(self, context: dict[str, Any]) -> dict[str, Any]:
