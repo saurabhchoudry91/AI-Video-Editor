@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { APP_PAGES, groupPages } from "@/lib/pages";
+import { APP_PAGES, groupPages, navLinkEnd } from "@/lib/pages";
 import { useApiHealth } from "@/lib/useApiHealth";
 
 const groups = groupPages();
@@ -26,7 +26,7 @@ export function AppShell() {
               <NavLink
                 key={page.id}
                 to={page.path}
-                end={page.path === "/"}
+                end={navLinkEnd(page.path)}
                 className={({ isActive }) =>
                   isActive ? "nav-link active" : "nav-link"
                 }

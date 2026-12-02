@@ -266,6 +266,8 @@ def build_director_plan(
 
 def materialize_plan_to_edit_decision(repo: StudioRepo, plan_id: str) -> dict[str, Any]:
     """Bridge validated director EDL into Phase 3 edit_decision for deterministic render."""
+    from app.services.formats import resolve_export_aspect
+
     plan = repo.get_director_plan(plan_id)
     if not plan:
         raise ValueError("Plan not found")
@@ -276,6 +278,13 @@ def materialize_plan_to_edit_decision(repo: StudioRepo, plan_id: str) -> dict[st
         if c.track in {"v1", "v2"}
     ]
     asset = repo.get_asset(plan["asset_id"])
+    preset = get_builtin(edl.preset_id or plan.get("preset_id") or "talking_head")
+    preset_aspect = preset.export_aspect if preset else None
+    export_aspect = resolve_export_aspect(
+        export_aspect=preset_aspect,
+        platform=edl.platform or plan.get("platform"),
+        fallback="16:9",
+    )
     phase3_edl = {
         "version": 1,
         "asset_id": plan["asset_id"],
@@ -285,6 +294,9 @@ def materialize_plan_to_edit_decision(repo: StudioRepo, plan_id: str) -> dict[st
         "transition": edl.clips[1].transition if len(edl.clips) > 1 else "cut",
         "from_director_plan": plan_id,
         "structured_edl_version": 1,
+        "platform": edl.platform or plan.get("platform"),
+        "export_aspect": export_aspect,
+        "preset_id": edl.preset_id or plan.get("preset_id"),
     }
     now = utc_now()
     decision = repo.upsert_edit_decision(
@@ -308,4 +320,8 @@ def materialize_plan_to_edit_decision(repo: StudioRepo, plan_id: str) -> dict[st
             "ducking_db": edl.music_sync.ducking_db,
         }
     )
-    return {"decision": decision, "edl": edl.model_dump()}
+    return {
+        "decision": decision,
+        "edl": edl.model_dump(),
+        "export_aspect": export_aspect,
+    }

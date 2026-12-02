@@ -140,6 +140,12 @@ class JobRunner:
                 burn_captions=bool(payload.get("burn_captions")),
                 soft_captions=bool(payload.get("soft_captions", True)),
                 music_asset_id=payload.get("music_asset_id"),
+                export_aspect=payload.get("export_aspect"),
+                platform=payload.get("platform"),
+                target_lufs=float(payload.get("target_lufs") or -14.0),
+                target_tp=float(payload.get("target_tp") or -1.0),
+                ducking_db=float(payload.get("ducking_db") or -10.0),
+                protect_speech=bool(payload.get("protect_speech", True)),
                 on_progress=on_progress,
             )
         if job_type == "render_edit":

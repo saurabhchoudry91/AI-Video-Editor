@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_PAGES, groupPages } from "./pages";
+import { APP_PAGES, groupPages, navLinkEnd } from "./pages";
 
 describe("APP_PAGES", () => {
   it("defines exactly 22 unique routes", () => {
@@ -28,5 +28,12 @@ describe("APP_PAGES", () => {
   it("groups navigation sections", () => {
     const groups = groupPages();
     expect(Object.keys(groups).length).toBeGreaterThan(1);
+  });
+
+  it("uses end matching so /projects/new does not keep Projects active", () => {
+    expect(navLinkEnd("/")).toBe(true);
+    expect(navLinkEnd("/projects")).toBe(true);
+    expect(navLinkEnd("/projects/new")).toBe(false);
+    expect(navLinkEnd("/auto-edit")).toBe(false);
   });
 });

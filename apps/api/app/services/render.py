@@ -11,6 +11,7 @@ import app.config as config
 from app.db.repository import StudioRepo, new_id
 from app.services.colour import resolve_grade, video_filter_chain
 from app.services.ffprobe import probe_file
+from app.services.formats import aspect_scale_crop_filter, resolve_export_aspect
 from app.services.subprocess_util import require_binary, run_argv
 
 
@@ -38,6 +39,12 @@ def render_edit_decision(
 
     grade = resolve_grade(decision.get("colour_preset") or "natural")
     vfilter = video_filter_chain(grade)
+    export_aspect = resolve_export_aspect(
+        export_aspect=edl.get("export_aspect"),
+        platform=edl.get("platform"),
+        fallback=None,
+    )
+    aspect_vf = aspect_scale_crop_filter(export_aspect)
     transition = decision.get("transition") or "cut"
     target_lufs = float(decision.get("target_lufs") or -14.0)
     target_tp = float(decision.get("target_tp") or -1.0)
@@ -73,9 +80,12 @@ def render_edit_decision(
             dur_s = max(0.05, (end_ms - start_ms) / 1000.0)
             part = work / f"part_{i:03d}.mp4"
 
-            # Per-segment colour + optional fades. Loudnorm applied once after concat
-            # (loudnorm on near-silent slices can emit NaN and break AAC).
-            vf_parts = [vfilter, "format=yuv420p"]
+            # Per-segment colour + optional aspect + fades. Loudnorm applied once after
+            # concat (loudnorm on near-silent slices can emit NaN and break AAC).
+            vf_parts = [vfilter]
+            if aspect_vf:
+                vf_parts.append(aspect_vf)
+            vf_parts.append("format=yuv420p")
             af_parts: list[str] = ["aresample=48000", "aformat=channel_layouts=stereo"]
             if transition in {"fade", "crossfade"} and dur_s > 0.4:
                 fade_d = min(0.25, dur_s / 4)
@@ -280,9 +290,11 @@ def render_edit_decision(
         if caption_path and decision.get("burn_captions"):
             if on_progress:
                 on_progress(0.9, "Burning captions")
-            # Escape path for subtitles filter
-            sub = str(Path(caption_path).resolve()).replace("\\", "/").replace(":", "\\:")
+            # Escape path for subtitles/ass filters; choose filter by extension.
+            cap_path = Path(caption_path)
+            sub = str(cap_path.resolve()).replace("\\", "/").replace(":", "\\:")
             burned = work / "burned.mp4"
+            vf = f"ass='{sub}'" if cap_path.suffix.lower() == ".ass" else f"subtitles='{sub}'"
             result = run_argv(
                 [
                     ffmpeg,
@@ -290,13 +302,30 @@ def render_edit_decision(
                     "-i",
                     str(current),
                     "-vf",
-                    f"subtitles='{sub}'",
+                    vf,
                     "-c:a",
                     "copy",
                     str(burned),
                 ],
                 timeout=300.0,
             )
+            if result.code != 0 or not burned.exists():
+                # Fallback: try the other filter once
+                alt = f"subtitles='{sub}'" if vf.startswith("ass=") else f"ass='{sub}'"
+                result = run_argv(
+                    [
+                        ffmpeg,
+                        "-y",
+                        "-i",
+                        str(current),
+                        "-vf",
+                        alt,
+                        "-c:a",
+                        "copy",
+                        str(burned),
+                    ],
+                    timeout=300.0,
+                )
             if result.code != 0 or not burned.exists():
                 raise RuntimeError(
                     f"Caption burn-in failed: {result.stderr or result.stdout}"
@@ -341,6 +370,7 @@ def render_edit_decision(
             "flags": json.loads(decision.get("flags_json") or "[]"),
             "grade": grade,
             "transition": transition,
+            "export_aspect": export_aspect,
         }
     except Exception as exc:
         repo.update_export(export_id, status="failed", message=str(exc))

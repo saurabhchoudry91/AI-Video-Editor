@@ -470,9 +470,14 @@ class StudioRepo:
             "created_at",
         ]
         with self.connect() as conn:
+            # Replace only the same language+format track so SRT and ASS can coexist.
             conn.execute(
-                "DELETE FROM caption_tracks WHERE asset_id = ? AND language = ?",
-                (data["asset_id"], data.get("language") or "en"),
+                "DELETE FROM caption_tracks WHERE asset_id = ? AND language = ? AND format = ?",
+                (
+                    data["asset_id"],
+                    data.get("language") or "en",
+                    data.get("format") or "srt",
+                ),
             )
             placeholders = ", ".join("?" for _ in cols)
             conn.execute(
