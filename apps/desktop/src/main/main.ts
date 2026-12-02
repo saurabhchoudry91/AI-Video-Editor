@@ -1,13 +1,19 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 
 const API_HOST = "127.0.0.1";
 const API_PORT = "8787";
+const API_ORIGIN = `http://${API_HOST}:${API_PORT}`;
+const API_READY_TIMEOUT_MS = 20_000;
+const API_WATCHDOG_MS = 4_000;
 
 let mainWindow: BrowserWindow | null = null;
 let apiProcess: ChildProcessWithoutNullStreams | null = null;
+let apiWatchdog: NodeJS.Timeout | null = null;
+let shuttingDown = false;
 
 function isPackaged(): boolean {
   return app.isPackaged;
@@ -56,6 +62,36 @@ function ffmpegDir(): string | undefined {
   return undefined;
 }
 
+/** Prefer 127.0.0.1 over localhost so Chromium never tries ::1 for the Vite UI. */
+function resolveDevServerUrl(): string | undefined {
+  const raw = process.env.VITE_DEV_SERVER_URL;
+  if (!raw) return undefined;
+  return raw.replace("://localhost", "://127.0.0.1");
+}
+
+function apiHealthy(timeoutMs = 1500): Promise<boolean> {
+  return new Promise((resolve) => {
+    const req = http.get(`${API_ORIGIN}/health`, { timeout: timeoutMs }, (res) => {
+      res.resume();
+      resolve(res.statusCode === 200);
+    });
+    req.on("error", () => resolve(false));
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(false);
+    });
+  });
+}
+
+async function waitForApi(timeoutMs = API_READY_TIMEOUT_MS): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await apiHealthy()) return true;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return apiHealthy();
+}
+
 function startLocalApi(): void {
   if (apiProcess) return;
 
@@ -68,6 +104,7 @@ function startLocalApi(): void {
       `[api] Python runtime missing at ${python}. ` +
         "Run bootstrap / package-windows so the API venv is present.",
     );
+    return;
   }
 
   const env: NodeJS.ProcessEnv = {
@@ -86,6 +123,7 @@ function startLocalApi(): void {
     env.AVSP_DB_PATH = path.join(userData, "data", "studio.db");
   }
 
+  console.log(`[api] spawning ${python} at ${cwd} → ${API_ORIGIN}`);
   apiProcess = spawn(
     python,
     ["-m", "uvicorn", "app.main:app", "--host", API_HOST, "--port", API_PORT],
@@ -110,7 +148,46 @@ function startLocalApi(): void {
   });
 }
 
+async function ensureLocalApi(): Promise<boolean> {
+  if (await apiHealthy()) {
+    console.log(`[api] already healthy at ${API_ORIGIN}`);
+    return true;
+  }
+  startLocalApi();
+  const ready = await waitForApi();
+  if (!ready) {
+    console.error(
+      `[api] not reachable at ${API_ORIGIN} after ${API_READY_TIMEOUT_MS}ms. ` +
+        "New Project / imports will show Failed to fetch until the API is up.",
+    );
+  }
+  return ready;
+}
+
+function startApiWatchdog(): void {
+  if (apiWatchdog) return;
+  apiWatchdog = setInterval(() => {
+    void (async () => {
+      if (shuttingDown) return;
+      if (await apiHealthy()) return;
+      console.warn("[api] watchdog: health check failed — attempting restart");
+      if (!apiProcess) {
+        startLocalApi();
+      }
+    })();
+  }, API_WATCHDOG_MS);
+  // Do not keep the event loop alive solely for the watchdog after quit.
+  apiWatchdog.unref?.();
+}
+
+function stopApiWatchdog(): void {
+  if (!apiWatchdog) return;
+  clearInterval(apiWatchdog);
+  apiWatchdog = null;
+}
+
 function stopLocalApi(): void {
+  stopApiWatchdog();
   if (!apiProcess) return;
   const child = apiProcess;
   apiProcess = null;
@@ -175,6 +252,7 @@ function registerIpc(): void {
     apiRoot: apiRoot(),
     apiPython: apiPython(),
     ffmpegDir: ffmpegDir() ?? null,
+    apiBaseUrl: API_ORIGIN,
   }));
 }
 
@@ -204,8 +282,9 @@ async function createWindow(): Promise<void> {
     return { action: "deny" };
   });
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    await mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
+  const devUrl = resolveDevServerUrl();
+  if (devUrl) {
+    await mainWindow.loadURL(devUrl);
   } else {
     await mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
   }
@@ -217,7 +296,8 @@ async function createWindow(): Promise<void> {
 
 app.whenReady().then(async () => {
   registerIpc();
-  startLocalApi();
+  await ensureLocalApi();
+  startApiWatchdog();
   await createWindow();
 
   app.on("activate", () => {
@@ -228,6 +308,7 @@ app.whenReady().then(async () => {
 });
 
 app.on("window-all-closed", () => {
+  shuttingDown = true;
   stopLocalApi();
   if (process.platform !== "darwin") {
     app.quit();
@@ -235,5 +316,6 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
+  shuttingDown = true;
   stopLocalApi();
 });

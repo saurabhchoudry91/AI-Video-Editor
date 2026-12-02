@@ -51,6 +51,9 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:5174",
         "http://localhost:5174",
+        # Packaged Electron / sandboxed file origins often send Origin: null
+        # (not "file://"). Without this, POST preflights fail with Failed to fetch.
+        "null",
         "file://",
     ],
     allow_credentials=False,

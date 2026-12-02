@@ -12,9 +12,19 @@ export default defineConfig({
     },
   },
   server: {
+    // Bind + advertise IPv4 loopback only — "localhost" can resolve to ::1,
+    // while the FastAPI process binds 127.0.0.1 and would be unreachable.
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
+    proxy: {
+      // Optional same-origin path for browser-only Vite sessions (no preload).
+      "/__api": {
+        target: "http://127.0.0.1:8787",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/__api/, ""),
+      },
+    },
   },
   build: {
     outDir: "dist",
